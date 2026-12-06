@@ -512,6 +512,18 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
 .echo circle{fill:var(--ink)}
 .arc{stroke:var(--rest);stroke-width:3.5}
 .archead{fill:var(--rest)}
+/* 2026-12-07 作り直しの絵（案1）：濃さの3段（手前の手足・胴・奥の手足）と赤、先細りの矢印 */
+.fig-ground{stroke:color-mix(in srgb,var(--ink) 14%,var(--figbg));stroke-width:2;stroke-linecap:round}
+.fig-shadow{fill:var(--ink);opacity:.10}
+.fig-part path{fill:var(--ink)}
+.fig-part.torso path{fill:color-mix(in srgb,var(--ink) 74%,var(--figbg))}
+.fig-part.torso path.head{fill:var(--ink)}
+.fig-part.far path{fill:color-mix(in srgb,var(--ink) 44%,var(--figbg))}
+.fig-part.move path{fill:var(--state)}
+.fig-part.far.move path{fill:color-mix(in srgb,var(--state) 68%,var(--figbg))}
+.fig-arrow .cut{fill:var(--figbg);stroke:var(--figbg);stroke-width:4;stroke-linejoin:round}
+.fig-arrow .band{fill:var(--rest)}
+.fig-arrow .head{fill:var(--rest);stroke:var(--rest);stroke-width:2.5;stroke-linejoin:round}
 .run > .done{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;overflow:auto;min-height:0}
 .check{width:84px;height:84px}
 .check circle{fill:none;stroke:var(--go);stroke-width:6;stroke-dasharray:252;stroke-dashoffset:252;animation:draw .7s ease forwards}
@@ -2296,7 +2308,7 @@ function 見本シート(s){
     <div class="figbox mini"><svg id="fig2" viewBox="0 0 280 240" role="img" aria-label="${esc(s.名前)}の動き"></svg><div class="beat" id="sh-beat"></div></div>
     <p class="tempo">1回：${esc(テンポの字(s.動き))}</p>
     ${s.合図 ? `<p>${esc(s.合図)}</p>` : ''}
-    <p class="hint">赤い手足が、その拍で動かす所。黄色の矢印は、その手足が通る道。薄い残像は、少し前の姿勢。</p>`;
+    <p class="hint">赤い手足が、その拍で動かす所。黄色の矢印は、その手足が通る道。</p>`;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
   const 部 = 図を作る($('fig2')); 部.札 = $('sh-beat'); 部.呼吸.style.display = 'none';
   const t0 = performance.now();
@@ -2697,35 +2709,61 @@ const ns = 'http://www.w3.org/2000/svg';
 const 体の線 = [['脚2', 17, 'far'], ['腕2', 14, 'far'], ['胴', 25, 'near'], ['脚1', 18, 'near'], ['腕1', 15, 'near']];
 const 線の点 = (b, n) => ({脚1: [b.H, b.K1, b.F1, b.T1], 脚2: [b.H, b.K2, b.F2, b.T2], 腕1: [b.S, b.E1, b.W1], 腕2: [b.S, b.E2, b.W2], 胴: [b.H, b.S]})[n];
 const 点の字 = ps => ps.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-const 残像の数 = 6, 残像の間 = 150;
+/* 2026-12-07 作り直し（依頼者「アニメーションが雑。もっとデザインをしっかり作れ。矢印とかのデザインももっとちゃんと作れ」「残像は無くせ」→ 見本の案1を見て「動きはこれでいい」）
+   体＝先細りの筒をつないだ塗りの人型。縁の線では切り分けず、濃さの3段（手前の手足・胴・奥の手足）で分ける。
+   奥の手足が手前とほぼ同じ位置（平均9未満）のときは描かない（ずれて重なると残像に見える）。動かす手足は赤。
+   矢印＝通り道を、細く始まり太く終わる帯と矢じりで1本。体から一定以上離れる、いちばん近い位置へ平行に動かして置く。見本は 道具/FITEAT_絵の見本を作る.py */
+const f1 = v => v.toFixed(1);
+const 間 = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+/* 先細りの筒：A（半径 ra）から B（半径 rb）。両端は丸い。外の接線でつなぐ */
+function 筒(A, ra, B, rb){
+  const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy);
+  if (d <= Math.abs(ra - rb) + .01){ const [P, r] = ra >= rb ? [A, ra] : [B, rb]; return `M${f1(P[0] - r)},${f1(P[1])}a${r},${r} 0 1 0 ${f1(2 * r)},0a${r},${r} 0 1 0 ${f1(-2 * r)},0Z` }
+  const ux = dx / d, uy = dy / d, s = (ra - rb) / d, c = Math.sqrt(1 - s * s);
+  const n1 = [ux * s - uy * c, uy * s + ux * c], n2 = [ux * s + uy * c, uy * s - ux * c];
+  const a1 = [A[0] + n1[0] * ra, A[1] + n1[1] * ra], b1 = [B[0] + n1[0] * rb, B[1] + n1[1] * rb];
+  const b2 = [B[0] + n2[0] * rb, B[1] + n2[1] * rb], a2 = [A[0] + n2[0] * ra, A[1] + n2[1] * ra];
+  return `M${f1(a1[0])},${f1(a1[1])}L${f1(b1[0])},${f1(b1[1])}A${rb},${rb} 0 ${s < 0 ? 1 : 0} 0 ${f1(b2[0])},${f1(b2[1])}L${f1(a2[0])},${f1(a2[1])}A${ra},${ra} 0 ${s > 0 ? 1 : 0} 0 ${f1(a1[0])},${f1(a1[1])}Z`;
+}
+/* 体の部品：[A, 半径, B, 半径] の並び。胴の最後は頭 */
+function 部品の形(b){
+  const N = 間(b.S, b.C, .55);
+  return {脚2: [[b.H, 10.5, b.K2, 7.6], [b.K2, 7.6, b.F2, 5.2], [b.F2, 5.4, b.T2, 3.6]], 腕2: [[b.S, 7, b.E2, 5.6], [b.E2, 5.6, b.W2, 4.2], [b.W2, 5, b.W2, 5]],
+          胴: [[b.H, 10.2, b.S, 13], [b.S, 7.6, N, 6.6], [b.C, 14, b.C, 14]],
+          脚1: [[b.H, 11, b.K1, 8], [b.K1, 8, b.F1, 5.5], [b.F1, 5.6, b.T1, 3.8]], 腕1: [[b.S, 7.5, b.E1, 6], [b.E1, 6, b.W1, 4.5], [b.W1, 5.2, b.W1, 5.2]]};
+}
 function 図を作る(svg){
   svg.replaceChildren();
-  const 部 = {svg, 体: {}, 残像: [], 名: null};
+  const 部 = {svg, 体: {}, 名: null};
   const g = (tag, attrs, 親 = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); 親.appendChild(e); return e };
-  部.地面 = g('line', {x1:20, y1:長.地面, x2:260, y2:長.地面, class:'ground'});
+  部.影 = g('ellipse', {class:'fig-shadow'});
+  部.地面 = g('line', {x1:20, y1:長.地面 + 1, x2:260, y2:長.地面 + 1, class:'fig-ground'});
   部.呼吸 = g('circle', {cx:140, cy:120, r:60, class:'breath'});
-  for (let k = 残像の数; k >= 1; k--){
-    const e = g('g', {class:'echo', opacity:(0.40 - k * 0.055).toFixed(2)}), 一 = {};
-    for (const [n, w] of 体の線) 一[n] = g('polyline', {'stroke-width':(w * .8).toFixed(1)}, e);
-    一.頭 = g('circle', {r:12}, e); 部.残像[k] = 一;
-  }
   部.道 = g('ellipse', {class:'path'}); 部.道点 = g('circle', {r:6, class:'pathdot'});
   部.道.style.display = 部.道点.style.display = 'none';
-  for (const [n, w, 奥] of 体の線){
-    部.体[n + '縁'] = g('polyline', {class:'pg-cut', 'stroke-width':w + (奥 === 'near' ? 7 : 5)});   // 奥の手足にも縁（残像と混ざらないように）
-    部.体[n] = g('polyline', {class:'pg ' + 奥, 'stroke-width':w});
-  }
-  部.頭 = g('circle', {r:15, class:'pg-head'});
-  部.弧 = g('polyline', {class:'arc'}); 部.矢 = g('polygon', {class:'archead'});
-  // 弧は奥の手足の上・手前の体の下に置く（体に重なる所は隠れ、体の外の通り道だけ見える。2026-12-07）
-  svg.insertBefore(部.弧, 部.体['胴縁']);   // 矢じりは一番上のまま（ヒップリフトのように弧が体に隠れても、向きは見える）
+  for (const n of ['脚2', '腕2', '胴', '脚1', '腕1']) 部.体[n] = {g: g('g', {class:'fig-part ' + (n === '胴' ? 'torso' : /2$/.test(n) ? 'far' : 'near')}), 面: []};
+  部.矢 = g('g', {class:'fig-arrow'});
   return 部;
 }
 const 図 = document.getElementById('fig');
 const 部品 = 図を作る(図);
 部品.札 = document.getElementById('r-beat');
-function 体を置く(一, b, 縁も){
-  for (const [n] of 体の線){ const ps = 点の字(線の点(b, n)); 一[n].setAttribute('points', ps); if (縁も && 一[n + '縁']) 一[n + '縁'].setAttribute('points', ps) }
+function 体を置く(部, b){
+  const 形 = 部品の形(b);
+  for (const n in 形){
+    const P = 部.体[n], 奥 = /2$/.test(n) ? .88 : 1;   // 奥の手足は1割細く（手前と重なるとき、はみ出して筋に見えないように）
+    形[n].forEach((s, i) => {
+      if (!P.面[i]){ P.面[i] = document.createElementNS(ns, 'path'); P.g.appendChild(P.面[i]); if (n === '胴' && i === 形[n].length - 1) P.面[i].setAttribute('class', 'head') }
+      P.面[i].setAttribute('d', 筒(s[0], s[1] * 奥, s[2], s[3] * 奥));
+    });
+  }
+  const 近い = (k1, k2) => k1.reduce((a, k, i) => a + Math.hypot(b[k][0] - b[k2[i]][0], b[k][1] - b[k2[i]][1]), 0) / k1.length < 9;
+  部.体.脚2.g.style.display = 近い(['K1','F1','T1'], ['K2','F2','T2']) ? 'none' : '';
+  部.体.腕2.g.style.display = 近い(['E1','W1'], ['E2','W2']) ? 'none' : '';
+  // 床の影：床に近い点の左右の幅
+  const ps = ['F1','F2','T1','T2','K1','K2','H','S','W1','W2','E1','E2','C'].map(k => b[k]).filter(p => p[1] > 長.地面 - 26);
+  const xs = (ps.length ? ps : [b.F1, b.F2]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  部.影.setAttribute('cx', f1((x0 + x1) / 2)); 部.影.setAttribute('cy', 長.地面 + 1); 部.影.setAttribute('rx', f1((x1 - x0) / 2 + 16)); 部.影.setAttribute('ry', 4.5);
 }
 /* 種目ごとに、1回の動きで体が通る範囲を測り、枠をそれに合わせる（寝た種目で上が空き、絵が小さく沈まないように）。縦横は 280:240 のまま */
 function 枠を合わせる(部, 名){
@@ -2766,7 +2804,7 @@ function 動く手足(名, f0, f1){
 }
 /* その相でいちばん長く動く関節の通り道（24等分の点）。選ぶのは赤くした手足の側の関節（スクワットで手に矢印が付かず、腰に付くように）：
    脚が赤なら腰・膝・つま先、腕が赤なら肩・肘・手首。赤が無いときは全部から */
-function 相の弧(名, f0, f1){
+function 相の弧(名, f0, f1, 離れ = 16){
   let 最 = null, 長さ最 = 0;
   const 動 = 動く手足(名, f0, f1), 候 = [];
   if (動.脚1 || 動.脚2) 候.push('H'); if (動.脚1) 候.push('K1', 'T1'); if (動.脚2) 候.push('K2', 'T2');
@@ -2781,7 +2819,7 @@ function 相の弧(名, f0, f1){
   const 体の点 = [];
   for (const f of [f0, (f0 + f1) / 2, f1]){ const bb = 骨(姿勢F(名, f)); for (let i = 0; i < 12; i++) 体の点.push([bb.C[0] + 15 * Math.cos(i * Math.PI / 6), bb.C[1] + 15 * Math.sin(i * Math.PI / 6)]);   // 頭は円の縁で
     for (const [n] of 体の線){ const ps = 線の点(bb, n); for (let i = 1; i < ps.length; i++) for (let t = 0; t <= 1; t += .2) 体の点.push([ps[i-1][0] + (ps[i][0] - ps[i-1][0]) * t, ps[i-1][1] + (ps[i][1] - ps[i-1][1]) * t]) } }
-  const ずらす = sg => 最.map((p, i) => { const q = 最[Math.min(24, i + 1)], o = 最[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * 16 * sg, p[1] + dx / L * 16 * sg] });
+  const ずらす = sg => 最.map((p, i) => { const q = 最[Math.min(24, i + 1)], o = 最[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * 離れ * sg, p[1] + dx / L * 離れ * sg] });
   const 近さ = ps => ps.reduce((s, p) => s + Math.min(...体の点.map(c => Math.hypot(p[0] - c[0], p[1] - c[1]))), 0);
   const 右 = ずらす(1), 左 = ずらす(-1), 選 = (近さ(右) >= 近さ(左) ? 右 : 左).map(p => [p[0], Math.min(p[1], 長.地面 - 4)]);   // 床の下には出さない
   // 終わりの姿勢の体に半分以上隠れるなら、弧を体の上に出す（ヒップリフトの腰のように、体の外に道が無いとき）
@@ -2789,43 +2827,76 @@ function 相の弧(名, f0, f1){
   選.上 = 隠 > 選.length / 2;
   return 選;
 }
+const 線分の距離 = (P, A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; let t = L2 ? ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return [Math.hypot(P[0] - A[0] - dx * t, P[1] - A[1] - dy * t), t] };
+const 寸 = {帯: i => 1.4 + 5 * Math.pow(i / 24, .85), 頭長: 16, 頭幅: 11, 隙: 7};   // 矢印の寸法（帯の半幅・矢じりの長さと半幅・体との隙）
+const 矢の置き場 = {};
+function 矢の道(名, f0, f1_){
+  const 鍵 = [名, f0, f1_].join('|'); if (鍵 in 矢の置き場) return 矢の置き場[鍵];
+  const raw = 相の弧(名, f0, f1_, .0001); if (!raw) return 矢の置き場[鍵] = null;
+  if (Math.hypot(raw[24][0] - raw[0][0], raw[24][1] - raw[0][1]) < 8){
+    // 始めに戻る動き：出して戻す（ボクシング・肩タッチ）は、いちばん遠い所までの半分に矢印。一周する（腕回し）は出さない（回る赤い腕で分かる）
+    const 遠 = raw.map(q => Math.hypot(q[0] - raw[0][0], q[1] - raw[0][1])), 最遠 = Math.max(...遠), j = 遠.indexOf(最遠);
+    // 行きと帰りが同じ道を通るか（前半の点と、後ろから数えた同じ番目の点の離れ）。一周する動きは大きく離れる
+    const 重なり = raw.slice(0, 13).reduce((a, q, k) => a + Math.hypot(q[0] - raw[24 - k][0], q[1] - raw[24 - k][1]), 0) / 13 / (最遠 || 1);
+    if (重なり > .35 || j < 3) return 矢の置き場[鍵] = null;
+    const 半 = raw.slice(0, j + 1); raw.length = 0;
+    for (let i = 0; i <= 24; i++){ const t = i / 24 * (半.length - 1), k = Math.min(半.length - 2, Math.floor(t)); raw.push(間(半[k], 半[k + 1], t - k)) }
+  }
+  const 体 = []; for (let k = 0; k <= 12; k++){ const f = f0 + (f1_ - f0) * k / 12;   /* 姿勢を13か所で見る（間の姿勢で重ならないように） */ const 形 = 部品の形(骨(姿勢F(名, f))); for (const n in 形) for (const s of 形[n]) 体.push(s) }
+  const a = raw[24], z = raw[21], L = Math.hypot(a[0] - z[0], a[1] - z[1]) || 1, ux = (a[0] - z[0]) / L, uy = (a[1] - z[1]) / L;
+  const 点 = raw.map((q, i) => [q[0], q[1], 寸.帯(i)]).concat([[a[0] + ux * 寸.頭長, a[1] + uy * 寸.頭長, 1], [a[0] - uy * 寸.頭幅, a[1] + ux * 寸.頭幅, 1], [a[0] + uy * 寸.頭幅, a[1] - ux * 寸.頭幅, 1]]);
+  const 空き = (dx, dy) => { let m = 1e9; for (const [x, y, w] of 点){ if (y + dy + w > 長.地面 - 2) return -1; for (const s of 体){ const [d, t] = 線分の距離([x + dx, y + dy], s[0], s[2]); m = Math.min(m, d - (s[1] + (s[3] - s[1]) * t) - w) } } return m };
+  // 動く向きと直角な方へ出すのを先に（同じ距離なら、空きが大きい方）
+  const cx = a[0] - raw[0][0], cy = a[1] - raw[0][1], cl = Math.hypot(cx, cy) || 1;
+  let 最 = null;
+  for (let d = 0; d <= 120 && !最; d += 3){
+    let 良 = null;
+    for (let k = 0; k < 24; k++){ const an = k * Math.PI / 12, dx = d * Math.cos(an), dy = d * Math.sin(an), m = 空き(dx, dy);
+      if (m >= 寸.隙){ const 直 = 1 - Math.abs((dx * cx + dy * cy) / (cl * (d || 1))), 点数 = m + 直 * 6; if (!良 || 点数 > 良.点数) 良 = {dx, dy, 点数} } if (!d) break }
+    if (良) 最 = 良;
+  }
+  if (!最){   // 隙を取れる所が無いときは、体からいちばん離れる所（床の上）
+    for (let d = 3; d <= 150; d += 3) for (let k = 0; k < 24; k++){ const dx = d * Math.cos(k * Math.PI / 12), dy = d * Math.sin(k * Math.PI / 12), m = 空き(dx, dy); if (m > (最 ? 最.m : -1e9) + .5 && m > 0) 最 = {dx, dy, m} }
+    if (!最) 最 = {dx: 0, dy: 0};
+  }
+  return 矢の置き場[鍵] = raw.map(q => [q[0] + 最.dx, q[1] + 最.dy]);
+}
+/* 枠に矢印も入れる（縦横 280:240 のまま広げる。床の高さは動かさない） */
+function 枠を広げる(部, 名){
+  let [x, y, w, h] = 部.svg.getAttribute('viewBox').split(' ').map(Number);
+  let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+  if (!道筋[名]) for (const [, , f0, f1_] of (テンポ[名] || テンポ.rest).相){ if (f0 === f1_) continue; const ps = 矢の道(名, f0, f1_); if (!ps) continue;
+    for (const q of ps){ x0 = Math.min(x0, q[0] - 22); x1 = Math.max(x1, q[0] + 22); y0 = Math.min(y0, q[1] - 22) } }
+  w = x1 - x0; h = y1 - y0; if (w / h > 280 / 240){ const nh = w * 240 / 280; y0 = y1 - nh; h = nh } else { const nw = h * 280 / 240; x0 = (x0 + x1) / 2 - nw / 2; w = nw }
+  部.svg.setAttribute('viewBox', [x0, y0, w, h].map(f1).join(' '));
+  部.地面.setAttribute('x1', f1(x0 + 8)); 部.地面.setAttribute('x2', f1(x0 + w - 8));
+}
+/* 矢印を描く：細く始まり太く終わる帯と矢じり。相が替わったときだけ描き直す */
+function 矢を描く(部, ps){
+  const g = 部.矢; g.replaceChildren(); if (!ps) return;
+  const a = ps[24], z = ps[21], L = Math.hypot(a[0] - z[0], a[1] - z[1]) || 1, ux = (a[0] - z[0]) / L, uy = (a[1] - z[1]) / L;
+  const Lp = [], Rp = []; ps.forEach((q, i) => { const o = ps[Math.min(24, i + 1)], m = ps[Math.max(0, i - 1)], ex = o[0] - m[0], ey = o[1] - m[1], l = Math.hypot(ex, ey) || 1, w = 寸.帯(i); Lp.push([q[0] - ey / l * w, q[1] + ex / l * w]); Rp.push([q[0] + ey / l * w, q[1] - ex / l * w]) });
+  const 帯 = 'M' + Lp.concat(Rp.reverse()).map(q => f1(q[0]) + ',' + f1(q[1])).join('L') + 'Z';
+  const 頭 = `M${f1(a[0] + ux * 寸.頭長)},${f1(a[1] + uy * 寸.頭長)}L${f1(a[0] - uy * 寸.頭幅)},${f1(a[1] + ux * 寸.頭幅)}L${f1(a[0] + uy * 寸.頭幅)},${f1(a[1] - ux * 寸.頭幅)}Z`;
+  for (const [d, c] of [[帯, 'cut'], [頭, 'cut'], [帯, 'band'], [頭, 'head']]){ const e = document.createElementNS(ns, 'path'); e.setAttribute('d', d); e.setAttribute('class', c); g.appendChild(e) }
+}
 /* q＝いまの姿勢（拍に合わせない静止の絵。最初の画面の休みの姿勢など） */
 function 描く(q, 部 = 部品){
-  const b = 骨(q); 体を置く(部.体, b, true);
-  // 仰向けの種目（胴が −60度より後ろへ倒れる）は、手前の腕を胴の後ろへ（胴が腕に削られて細く見えないように。2026-12-07 検品）
-  const 後 = (q.t || 0) <= -60;   // 仰向けだけ（腕立て伏せの腕は主役なので前のまま）
-  if (部.腕後 !== 後){ 部.腕後 = 後; const 前 = 後 ? 部.体['胴縁'] : 部.頭; 部.svg.insertBefore(部.体['腕1縁'], 前); 部.svg.insertBefore(部.体['腕1'], 前) }
-  部.頭.setAttribute('cx', b.C[0].toFixed(1)); 部.頭.setAttribute('cy', b.C[1].toFixed(1));
-  for (const [n] of 体の線) 部.体[n].classList.remove('move');
-  for (let k = 1; k <= 残像の数; k++) 部.残像[k].頭.parentNode.style.display = 'none';
-  部.弧.style.display = 部.矢.style.display = 'none';
+  const b = 骨(q); 体を置く(部, b);
+  // 仰向けの種目（胴が −60度より後ろへ倒れる）は、手前の腕を胴の後ろへ（2026-12-07 検品）
+  const 後 = (q.t || 0) <= -60;
+  if (部.腕後 !== 後){ 部.腕後 = 後; 部.svg.insertBefore(部.体.腕1.g, 後 ? 部.体.胴.g : 部.矢) }
 }
 /* 拍に合わせて描き、いまの言葉と何拍目かを出す */
 function 拍を描く(名, ms, 部, 添え){
-  if (部.名 !== 名) 枠を合わせる(部, 名);
+  if (部.名 !== 名){ 枠を合わせる(部, 名); 枠を広げる(部, 名) }
   const x = 拍の位置(名, ms);
   描く(姿勢F(名, x.f), 部);
-  // A：動かす手足に色
   const 動 = 動く手足(名, x.f0, x.f1);
-  for (const [n] of 体の線) 部.体[n].classList.toggle('move', !!動[n]);
-  // A：その相の弧（相が替わったときだけ求め直す）
+  for (const n of ['脚1', '脚2', '腕1', '腕2']) 部.体[n].g.classList.toggle('move', !!動[n]);
+  // その相の矢印（相が替わったときだけ求め直す）
   const d = 道筋[名], 鍵_弧 = 名 + '|' + x.f0 + '|' + x.f1;
-  if (部.弧鍵 !== 鍵_弧){
-    部.弧鍵 = 鍵_弧; const ps = d || x.止め ? null : 相の弧(名, x.f0, x.f1); 部.弧あり = !!ps;
-    if (ps) 部.svg.insertBefore(部.弧, ps.上 ? 部.矢 : 部.体['胴縁']);
-    部.弧.style.display = 部.矢.style.display = ps ? '' : 'none';
-    if (ps){
-      部.弧.setAttribute('points', 点の字(ps));
-      const a = ps[24], z = ps[20], dx = a[0] - z[0], dy = a[1] - z[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, sz = 10;
-      部.矢.setAttribute('points', 点の字([[a[0] + ux * sz, a[1] + uy * sz], [a[0] - uy * sz * .65, a[1] + ux * sz * .65], [a[0] + uy * sz * .65, a[1] - ux * sz * .65]]));
-    }
-  } else 部.弧.style.display = 部.矢.style.display = 部.弧あり ? '' : 'none';   // 前の種目の弧の点が残っていても出さない
-  // B：少し前の姿勢を薄く残す
-  for (let k = 1; k <= 残像の数; k++){
-    const 一 = 部.残像[k], y = 拍の位置(名, Math.max(0, ms - k * 残像の間)), b = 骨(姿勢F(名, y.f));
-    一.頭.parentNode.style.display = ''; 体を置く(一, b, false);
-    一.頭.setAttribute('cx', b.C[0].toFixed(1)); 一.頭.setAttribute('cy', b.C[1].toFixed(1));
-  }
+  if (部.弧鍵 !== 鍵_弧){ 部.弧鍵 = 鍵_弧; 部.弧あり = !(d || x.止め); 矢を描く(部, 部.弧あり ? 矢の道(名, x.f0, x.f1) : null) }
   部.道.style.display = 部.道点.style.display = d ? '' : 'none';
   if (d){
     // 輪の中心は、その関節の1周の平均の位置（動きごとに1回だけ求める）
@@ -2885,15 +2956,29 @@ function 声を選ぶ(){
   }catch(e){}
 }
 try{ 声を選ぶ(); speechSynthesis.onvoiceschanged = 声を選ぶ }catch(e){}
-function 話す(文, 急ぎ){
+/* いま読んでいる文の種類（'案内' か '数え'）。数えは順番待ちの列に積まない（2026-12-07 依頼者「カウントのタイミングまで詰め詰め」：
+   長い案内のあとに「1」「2」…が溜まり、読み終わった所で立て続けに読まれていた） */
+const 声の今 = {種: '', 終わり: 0};
+const 話し中 = () => { try{ return (speechSynthesis.speaking || speechSynthesis.pending) && performance.now() < 声の今.終わり }catch(e){ return false } };
+function 話す(文, 急ぎ, 種){
   if (!設定.声 || !文) return;
   try{
     if (急ぎ) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(文); u.lang = 'ja-JP'; u.rate = 1.05; if (良い声) u.voice = 良い声;
+    // 終わりの見込み（1字 0.2秒）。onend が来ない端末でも、見込みを過ぎたら話し終えたとみなす
+    const 今 = performance.now(), 前の終わり = 急ぎ ? 今 : Math.max(今, 声の今.終わり);
+    声の今.種 = 種 || '案内'; 声の今.終わり = 前の終わり + Math.max(500, String(文).length * 200) / u.rate;
+    u.onend = u.onerror = () => { if (!speechSynthesis.pending) 声の今.終わり = 0 };
     speechSynthesis.speak(u);
   }catch(e){}
 }
-const 黙る = () => { try{ speechSynthesis.cancel() }catch(e){} };
+/* 数え：その拍で言えないなら捨てる（遅れて言うと動きとずれる）。前の数えが残っていたら切って言う */
+function 数えを言う(文){
+  if (!設定.声) return;
+  if (話し中() && 声の今.種 !== '数え') return false;
+  話す(文, 話し中(), '数え'); return true;
+}
+const 黙る = () => { try{ speechSynthesis.cancel(); 声の今.終わり = 0 }catch(e){} };
 let 起きて = null;
 async function 画面を消さない(){ try{ 起きて = await navigator.wakeLock.request('screen'); 起きて.addEventListener('release', () => { 起きて = null }) }catch(e){} }
 /* 別のアプリから戻ったとき・画面が点いたとき：運動中なら、画面を消さない仕組みと音を戻す（離れると両方とも止まる） */
@@ -2912,7 +2997,23 @@ const タバタか = s => /できるだけ回数/.test((s && s.合図) || '');
 const 毎分の回数 = s => { const m = ((s && s.合図) || '').match(/毎分の頭から(?:左右)?(\d+)回/); return m ? +m[1] : 0 };
 const 毎分の秒 = s => { const m = ((s && s.合図) || '').match(/毎分の頭から(\d+)秒動く/); return m ? +m[1] : 0 };
 const 回の数字 = /(?<!あと)(左右各?|各)?\d+(〜\d+)?回/;   // 「あと2回で限界」の2回は数えない
-const コツの声 = s => 読み(String((s && s.合図) || '').replace(組み方の頭, '')).replace(/。$/, '');
+/* 声のコツは1句だけ（2026-12-07 依頼者「音声で種目の説明を全部出したら長すぎる。もっと簡潔に」）。
+   画面の説明（合図）の1文目から、決まり文句（あと2回で限界）・回数だけの文・左右の指示を外す。長い種目は手で短くした言い方 */
+const 声の短いコツ = {
+  'ステップバックバーピー': '手をついて片足ずつ引き、戻して立つ', '下で2秒止めるスクワット': 'いちばん下で2秒止める',
+  '1と1/2ブルガリアンスクワット': '沈んで半分戻り、もう一度沈む', 'うつ伏せY字レイズ': 'うつ伏せで腕をY字に上げる',
+  '片手リュックロウ': '片手で引く。左右を半分ずつ', 'ドンキーキック': '四つんばいで足裏を天井へ',
+  '足踏みヒップリフト': 'お尻を上げたまま足を交互に浮かす', '片手リュックショルダープレス': '肩ひもを持ち、片手で押し上げる',
+  'リバースランジ': '片足を後ろへ引いて沈む', '膝つきダイヤモンド腕立て伏せ': '膝をつき、手をひし形に', 'リュックショルダープレス': '胸の前から頭の上へ押し上げる'};
+function コツの声(s){
+  if (!s) return '';
+  if (声の短いコツ[s.名前]) return 声の短いコツ[s.名前];
+  const 文 = String(s.合図 || '').replace(組み方の頭, '').replace(/（[^）]*）/g, '').split('。').map(x => x.trim()).filter(Boolean)
+    .filter(x => !/^あと\d+回で限界/.test(x) && !/^(左右|各)?\d+(回|秒)(ずつ)?$/.test(x) && !/^(左右とも|左右交互に?|左右を半分ずつ)$/.test(x));
+  let o = 文[0] || '';
+  if (o.length <= 9 && 文[1] && (o + '、' + 文[1]).length <= 24) o += '、' + 文[1];
+  return 読み(o);
+}
 /* 1回の長さ（ms）。拍の表から出す。1回2秒未満の速い動き（足踏み）・呼吸で止める動き（プランク）・回す動き・
    タバタ（拍より速く、できるだけ多く）は数えない */
 function 一回ms(s){
@@ -2933,6 +3034,8 @@ function 回の字(s){
   return ms ? `${Math.floor(s.秒 * 1000 / ms)}回` : `${s.秒}秒`;
 }
 const 休みか = s => !!s && (s.名前 === '休み' || 回復か(s));
+/* 休みの長さは、分で割り切れるなら分で言う（「レスト180秒」より「レスト3分」が短い。2026-12-07） */
+const 秒の声 = n => n >= 60 && n % 60 === 0 ? `${n / 60}分` : n > 60 && n % 60 === 30 ? `${Math.floor(n / 60)}分半` : `${n}秒`;
 function 番目の声(i){
   const s = R.段々[i]; if (!s || !s.区切り || /分目/.test(s.区切り)) return '';
   const 仲間 = R.段々.map((x, j) => [x, j]).filter(([x]) => x.区切り === s.区切り && !休みか(x));
@@ -2944,24 +3047,27 @@ function 区切りの声(c){
   const n = 区切り名(c), m = n.match(/^(.*) (\d+)\/(\d+)$/);
   return !m ? n : m[3] === '1' ? m[1] : m[2] === m[3] ? `最後の${m[1]}` : `${m[1]}${m[2]}`;
 }
-/* 次の種目の予告：区切りが替わるなら「ラウンド2」、同じ区切りの何種目目か、名前、回数 */
+/* 次の種目の予告：区切りが替わるなら「ラウンド2」、最後の種目ならそう言い、名前、回数。何種目目かは言わない（短く。2026-12-07） */
 function 予告の声(i){
-  const s = R.段々[i], 前 = R.段々.slice(0, i).reverse().find(x => !休みか(x));
-  return [!前 || 前.区切り !== s.区切り ? 区切りの声(s.区切り) : '', 番目の声(i), 読み(s.名前), 回の字(s)].filter(Boolean).join('、');
+  const s = R.段々[i], 前 = R.段々.slice(0, i).reverse().find(x => !休みか(x)), 何 = 番目の声(i);
+  return [!前 || 前.区切り !== s.区切り ? 区切りの声(s.区切り) : '', 何 === '最後の種目' ? 何 : '', 読み(s.名前), 回の字(s)].filter(Boolean).join('、');
 }
 function 段の声(手で){
   const i = R.i, s = R.段々[i], 前 = R.段々[i - 1], 次 = R.段々[i + 1], 文 = [];
-  if (前 && !休みか(前) && !手で && !残りは休みか(前)) 文.push('おわり');   // 毎分スタートは、もう休んでいるので言わない
+  // 「おわり」は休みに入るときだけ（次の種目がすぐ続くときは、始めの合図音で分かる。短く。2026-12-07）。毎分スタートは、もう休んでいるので言わない
+  if (前 && !休みか(前) && !手で && !残りは休みか(前) && 休みか(s)) 文.push('おわり');
   if (休みか(s)){
-    文.push(回復か(s) ? `レスト${s.秒}秒。足踏みしながら呼吸を整える` : `レスト${s.秒}秒`);
-    if (次 && !休みか(次)){ 文.push('次は' + 予告の声(i + 1)); R.予告 = i + 1 }
+    文.push(回復か(s) ? `レスト${秒の声(s.秒)}。足踏みで整える` : `レスト${秒の声(s.秒)}`);
+    // タバタが続くときは「20秒、できるだけ多く」をくり返さない
+    if (次 && !休みか(次)){ 文.push('次は' + (タバタか(次) && 前 && タバタか(前) ? 読み(次.名前) : 予告の声(i + 1))); R.予告 = i + 1 }
   } else if (R.予告 === i && !手で){
     文.push('スタート');
-    // 短い休み（タバタの10秒）と毎分スタートは、休みの間にコツを言っていないので、始めに言う
-    if (前 && (!休みか(前) || 前.秒 < 12)) 文.push(コツの声(s));
+    // 回数を数える種目は、始めは「スタート」だけ（すぐ数えが始まるため）。数えない種目で、休みの間にコツを言えなかったときだけ一言足す
+    if (!一回ms(s) && s.秒 >= 30 && 前 && (!休みか(前) || 前.秒 < 12)) 文.push(コツの声(s));
   } else {
-    文.push(予告の声(i) + '、スタート');
-    if (!前 || !休みか(前)) 文.push(コツの声(s));   // 休みを挟まない種目（準備運動など）は、始めにコツを言う
+    /* 休みで予告できなかった種目は、運動の時間を食わないよう、区切り・名前・「スタート」だけ。タバタの「20秒、できるだけ多く」は言わない（2026-12-07） */
+    文.push((タバタか(s) ? 予告の声(i).replace(`、${回の字(s)}`, '') : 予告の声(i)) + '、スタート');
+    if (!一回ms(s) && s.秒 >= 30 && (!前 || !休みか(前))) 文.push(コツの声(s));   // コツは聞く間のある30秒以上の種目だけ
   }
   話す(文.filter(Boolean).join('。'), true);
 }
@@ -3020,7 +3126,7 @@ function 段を見せる(手で){
   $('r-round').textContent = 何種目目();
   $('b-plus').hidden = !休み;
   部品.呼吸.style.display = 'none';
-  R.半分 = false; R.十秒 = false; R.コツ = false; R.回 = 0; R.休め = false;
+  R.半分 = false; R.十秒 = false; R.コツ = false; R.回 = 0; R.休め = false; R.待つ数 = null;
   段の声(手で);
 }
 function 表示を更新(){
@@ -3140,7 +3246,7 @@ function 回る(now){
       // 休みの残り10秒（30秒以上の休みは15秒）：次の種目のコツを一言。長い休みは名前も言い直す
       if (休み中 && 次は種目 && !R.コツ){
         const 時 = s.秒 >= 30 ? 15000 : 10000;
-        if (s.秒 * 1000 >= 時 + 2000 && R.残り <= 時){ R.コツ = true; 話す(s.秒 >= 30 ? `あと${時 / 1000}秒。次は${予告の声(R.i + 1)}。${コツの声(次)}` : コツの声(次)) }
+        if (s.秒 * 1000 >= 時 + 2000 && R.残り <= 時){ R.コツ = true; 話す(s.秒 >= 45 ? `次は${読み(次.名前)}。${コツの声(次)}` : コツの声(次)) }
       }
       // 種目の間：上がりきった所で回数を声で数える。あと3回・ラスト1回も言う
       const 一回 = !休み中 && 設定.数え ? 一回ms(s) : 0;
@@ -3148,8 +3254,13 @@ function 回る(now){
         const 全 = 数える全(s, 一回), n = Math.floor((s.秒 * 1000 - R.残り) / 一回);
         if (n > R.回 && n <= 全){
           R.回 = n; $('r-cheer').textContent = n === 全 && 残りは休みか(s) ? `${n}回 ─ 残りは休み` : `${n} / ${全}回`;
-          話す(n === 全 && 残りは休みか(s) ? `${n}。残りは休み` : n === 全 - 3 ? `${n}、あと3回` : n === 全 - 1 ? `${n}、ラスト1回` : String(n));
+          R.待つ数 = {文: n === 全 && 残りは休みか(s) ? `${n}。残りは休み` : n === 全 - 3 ? `${n}、あと3回` : n === 全 - 1 ? `${n}、ラスト1回` : String(n), 時: R.実働};
         }
+      }
+      // 数えは拍の所で言う。案内を読み終えるのを 0.6秒だけ待ち、間に合わなければその数は言わない（遅れて詰めて言わない）
+      if (R.待つ数){
+        if (R.実働 - R.待つ数.時 > 600 || 休み中) R.待つ数 = null;
+        else if (数えを言う(R.待つ数.文) !== false) R.待つ数 = null;
       }
       // 毎分スタート：休んでいる間（分の残り8秒）に次の分の種目を予告する
       if (残りは休みか(s) && 次は種目 && R.予告 !== R.i + 1 && R.残り <= 8000){ R.予告 = R.i + 1; 話す('次は' + 予告の声(R.i + 1)) }
@@ -3185,7 +3296,7 @@ function 始める(燃だけ){
   if (!$('sheet').hidden) シートを閉じる();   // シートを開いたまま始めると、運動の画面の上に重なってボタンが押せなくなる
   R.記 = 選; R.日 = 運動の日(); R.燃だけ = 燃だけ === true;
   R.段々 = R.燃だけ ? 燃やすだけの段々() : 今日の段々(選);
-  Object.assign(R, {i:0, 残り:R.段々[0].秒 * 1000, 走る:true, 終わり:false, 前の時:0, 経過:0, 実働:0, 燃実:0, 鳴らした:-1, 前の拍:-1, 予告:-1, 回:0, コツ:false});
+  Object.assign(R, {i:0, 残り:R.段々[0].秒 * 1000, 走る:true, 終わり:false, 前の時:0, 経過:0, 実働:0, 燃実:0, 鳴らした:-1, 前の拍:-1, 予告:-1, 回:0, コツ:false, 待つ数:null});
   音を起こす(); 声を選ぶ();
   ['v-train', 'v-food', 'v-shop'].forEach(id => $(id).hidden = true);
   document.querySelector('nav.tabs').hidden = true;
@@ -3234,7 +3345,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '33（12/7 01:22）', 版の記号 = '81873352';
+const 版の名 = '35（12/7 02:12）', 版の記号 = '753c9ec4';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -3570,7 +3681,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=81873352', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=753c9ec4', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
