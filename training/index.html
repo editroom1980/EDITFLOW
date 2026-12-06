@@ -2932,21 +2932,30 @@ const 動かない = matchMedia('(prefers-reduced-motion: reduce)');
    2026-12-07 依頼者「フィットネス中は画面をずっと見ていられない。音だけ聞いていても今の動きがわかるように、作りを工夫しろ」。
    声は順番に読む（前の声を切らない。前は毎回切っていたので、段の切り替えと「ハーフ」が重なると途中で消えた）。
    切るのは、段が替わったときと、3・2・1 のように時刻に合わせる声だけ */
-let 音 = null;
+let 音 = null, 出口 = null;
 function 音を起こす(){ try{ 音 = 音 || new (window.AudioContext || window.webkitAudioContext)(); if (音.state !== 'running') 音.resume() }catch(e){} }
-function ピッ(高 = 880, 長さ = .12, 強さ = .25, 遅れ = 0){
+/* 重なっても割れないように、最後に1つ圧縮をかける（拍と始めの音が同じ瞬間に鳴ると足して1を超える） */
+function 出口を作る(){
+  if (出口) return 出口;
+  try{ const c = 音.createDynamicsCompressor(); c.threshold.value = -2; c.knee.value = 0; c.ratio.value = 20; c.attack.value = .002; c.release.value = .1; c.connect(音.destination); 出口 = c }catch(e){ 出口 = 音.destination }
+  return 出口;
+}
+/* 大きさ（2026-12-07 依頼者「声に対して効果音が小さすぎるからちゃんと聞こえてなかった」）：前は 0.25（拍は 0.09〜0.16）で、最大の音量の声より12〜21dB 小さく、
+   読み上げ中は iPhone がさらに抑える。合図は 0.9、拍は 0.6〜0.85 にし、音色を三角波にして小さいスピーカーでも通るようにした */
+function ピッ(高 = 880, 長さ = .12, 強さ = .9, 遅れ = 0){
   try{
     音を起こす();
     const t0 = 音.currentTime + 遅れ, o = 音.createOscillator(), v = 音.createGain();
-    o.frequency.value = 高; v.gain.setValueAtTime(.0001, t0);
-    v.gain.exponentialRampToValueAtTime(強さ, t0 + .01);
-    v.gain.exponentialRampToValueAtTime(.0001, t0 + 長さ);
-    o.connect(v).connect(音.destination); o.start(t0); o.stop(t0 + 長さ + .02);
+    o.type = 'triangle'; o.frequency.value = 高;
+    // すぐ上がって、長さの55%は同じ大きさを保ち、最後に減る（前は上がった直後から急に減り、平均の大きさが小さかった）
+    v.gain.setValueAtTime(0, t0); v.gain.linearRampToValueAtTime(強さ, t0 + .005);
+    v.gain.setValueAtTime(強さ, t0 + 長さ * .55); v.gain.exponentialRampToValueAtTime(.0001, t0 + 長さ);
+    o.connect(v).connect(出口を作る()); o.start(t0); o.stop(t0 + 長さ + .02);
   }catch(e){}
 }
 /* 合図音は聞き分けられる3種類：始め（上がる2音）・終わり（下がる2音）・3,2,1（短い1音 880Hz）。拍の音はこれより小さく短い */
-const 始めの音 = () => { ピッ(1046, .12, .28); ピッ(1568, .2, .28, .13) };
-const 終わりの音 = () => { ピッ(784, .14, .26); ピッ(523, .26, .26, .15) };
+const 始めの音 = () => { ピッ(1046, .12, .9); ピッ(1568, .2, .9, .13) };
+const 終わりの音 = () => { ピッ(784, .14, .9); ピッ(523, .26, .9, .15) };
 /* 声：日本語の声のうち、高品質（プレミアム・拡張）を先に使う。iPhone は 設定→アクセシビリティ→読み上げコンテンツ→声→日本語 で入れた声が選ばれる */
 let 良い声 = null;
 function 声を選ぶ(){
@@ -3285,7 +3294,7 @@ function 回る(now){
       const x = 拍を描く(見本.動き, ms, 部品, 休み ? '次の種目の見本' : '');
       if (!休み && R.走る && 設定.拍 && x.通し !== R.前の拍){
         R.前の拍 = x.通し;
-        if (!(設定.音 && Math.ceil(R.残り / 1000) <= 3)) ピッ(x.頭 ? 1046 : 784, .05, x.頭 ? .16 : .09);
+        if (!(設定.音 && Math.ceil(R.残り / 1000) <= 3)) ピッ(x.頭 ? 1046 : 784, .08, x.頭 ? .85 : .6);
       }
     }
   }
@@ -3345,7 +3354,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '35（12/7 02:12）', 版の記号 = '753c9ec4';
+const 版の名 = '36（12/7 04:48）', 版の記号 = '0a4685fa';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -3681,7 +3690,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=753c9ec4', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=0a4685fa', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
