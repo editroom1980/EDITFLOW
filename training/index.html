@@ -498,6 +498,20 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
 .sheet .hint{font-size:12px;color:var(--muted);margin:0}
 .settings .hint{font-size:12px;color:var(--muted);margin:2px 0 0;line-height:1.6}
 .breath{fill:none;stroke:var(--rest);stroke-width:3;opacity:.55}
+/* 動きの絵（2026-12-07 A ピクトグラム＋B 連続写真）。--figbg＝絵の後ろの地の色（手前の手足の切り抜きに使う） */
+.figbox{--figbg:var(--bg)}
+.sheet .figbox{--figbg:var(--surface)}
+.pg,.pg-cut,.echo polyline,.arc{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pg.near{stroke:var(--ink)}
+.pg.far{stroke:color-mix(in srgb,var(--ink) 48%,var(--figbg))}
+.pg-cut{stroke:var(--figbg)}
+.pg.near.move{stroke:var(--state)}
+.pg.far.move{stroke:var(--state)}   /* 動く手足は奥でも同じ赤（奥行きは縁で出す。2026-12-07 検品） */
+.pg-head{fill:var(--ink)}
+.echo polyline{stroke:var(--ink)}
+.echo circle{fill:var(--ink)}
+.arc{stroke:var(--rest);stroke-width:3.5}
+.archead{fill:var(--rest)}
 .run > .done{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;overflow:auto;min-height:0}
 .check{width:84px;height:84px}
 .check circle{fill:none;stroke:var(--go);stroke-width:6;stroke-dasharray:252;stroke-dashoffset:252;animation:draw .7s ease forwards}
@@ -2282,7 +2296,7 @@ function 見本シート(s){
     <div class="figbox mini"><svg id="fig2" viewBox="0 0 280 240" role="img" aria-label="${esc(s.名前)}の動き"></svg><div class="beat" id="sh-beat"></div></div>
     <p class="tempo">1回：${esc(テンポの字(s.動き))}</p>
     ${s.合図 ? `<p>${esc(s.合図)}</p>` : ''}
-    <p class="hint">色の付いた手足が、その拍で動かす所。薄い線は、その拍の終わりの姿勢。</p>`;
+    <p class="hint">赤い手足が、その拍で動かす所。黄色の矢印は、その手足が通る道。薄い残像は、少し前の姿勢。</p>`;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
   const 部 = 図を作る($('fig2')); 部.札 = $('sh-beat'); 部.呼吸.style.display = 'none';
   const t0 = performance.now();
@@ -2658,72 +2672,160 @@ function 拍の位置(名, ms){
 }
 const rad = d => d * Math.PI / 180;
 const 足す = (p, len, ang) => [p[0] + len * Math.sin(rad(ang)), p[1] + len * Math.cos(rad(ang))];
+/* 骨：関節の位置。頭は肩から離して置く（ピクトグラムの形。2026-12-07 依頼者「A + B でやれ」） */
+const 足先 = (K, F, n = 12) => { const dx = F[0] - K[0], dy = F[1] - K[1], L = Math.hypot(dx, dy) || 1; return [F[0] + dy / L * n, F[1] - dx / L * n] };
 function 骨(q){
   const H = [140 + q.hx, 0];
   const S = [H[0] + 長.胴 * Math.sin(rad(q.t)), H[1] - 長.胴 * Math.cos(rad(q.t))];
-  const C = [S[0] + 15 * Math.sin(rad(q.t)), S[1] - 15 * Math.cos(rad(q.t))];
+  const C = [S[0] + 32 * Math.sin(rad(q.t)), S[1] - 32 * Math.cos(rad(q.t))];   // 頭の半径15＋胴の太さの半分12.5＋隙間4.5（首元が繋がって見えないように）
   const K1 = 足す(H, 長.もも, q.l1), F1 = 足す(K1, 長.すね, q.l1 + q.k1);
   const K2 = 足す(H, 長.もも, q.l2), F2 = 足す(K2, 長.すね, q.l2 + q.k2);
   const E1 = 足す(S, 長.上腕, q.a1), W1 = 足す(E1, 長.前腕, q.a1 + q.f1);
   const E2 = 足す(S, 長.上腕, q.a2), W2 = 足す(E2, 長.前腕, q.a2 + q.f2);
-  const 点 = [H, S, K1, F1, K2, F2, E1, W1, E2, W2, [C[0], C[1] + 長.頭]];
-  const 下 = Math.max(...点.map(p => p[1])) + 5;
+  const T1 = 足先(K1, F1), T2 = 足先(K2, F2);
+  const 点 = [H, S, K1, F1, K2, F2, E1, W1, E2, W2, T1, T2, [C[0], C[1] + 15 - 11]];
+  const 下 = Math.max(...点.map(p => p[1])) + 11;   // 線の太さの半分（約9）より少し多く浮かせ、足が地面に食い込まない
   const dy = 長.地面 - 下 - (q.up || 0);
   const m = p => [p[0], p[1] + dy];
-  return {H:m(H), S:m(S), C:m(C), K1:m(K1), F1:m(F1), K2:m(K2), F2:m(F2), E1:m(E1), W1:m(W1), E2:m(E2), W2:m(W2)};
+  return {H:m(H), S:m(S), C:m(C), K1:m(K1), F1:m(F1), K2:m(K2), F2:m(F2), E1:m(E1), W1:m(W1), E2:m(E2), W2:m(W2), T1:m(T1), T2:m(T2)};
 }
 const ns = 'http://www.w3.org/2000/svg';
-/* 絵の部品（実行画面とフォームの見本のシートで使う） */
+/* 絵（実行画面とフォームの見本のシートで使う）。2026-12-07 作り直し：
+   A ピクトグラム＝同じ太さの丸い端の線で描く1色の体。頭は離す。手前の手足は地の色の縁で切り抜き、重なっても形が分かれる。
+     その拍で動かす手足だけ状態の色（赤）。その相でいちばん大きく動く関節の通り道を、矢じり付きの弧で1本だけ出す。
+   B 連続写真＝0.15秒おきに少し前の姿勢を6つ、薄く残す（ゆっくりの所は重なり、速い所は離れる） */
+const 体の線 = [['脚2', 17, 'far'], ['腕2', 14, 'far'], ['胴', 25, 'near'], ['脚1', 18, 'near'], ['腕1', 15, 'near']];
+const 線の点 = (b, n) => ({脚1: [b.H, b.K1, b.F1, b.T1], 脚2: [b.H, b.K2, b.F2, b.T2], 腕1: [b.S, b.E1, b.W1], 腕2: [b.S, b.E2, b.W2], 胴: [b.H, b.S]})[n];
+const 点の字 = ps => ps.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+const 残像の数 = 6, 残像の間 = 150;
 function 図を作る(svg){
-  const 部 = {svg, 薄: {}};
-  const g = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e };
-  g('line', {x1:20, y1:長.地面 + 1, x2:260, y2:長.地面 + 1, class:'ground'});
+  svg.replaceChildren();
+  const 部 = {svg, 体: {}, 残像: [], 名: null};
+  const g = (tag, attrs, 親 = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); 親.appendChild(e); return e };
+  部.地面 = g('line', {x1:20, y1:長.地面, x2:260, y2:長.地面, class:'ground'});
   部.呼吸 = g('circle', {cx:140, cy:120, r:60, class:'breath'});
-  部.影 = g('ellipse', {cx:140, cy:長.地面 + 2, rx:46, ry:5, class:'shadow'});
-  // その拍の終わりの姿勢（薄い線）。動く向きを先に見せる
-  for (const n of ['脚2', '腕2', '胴', '脚1', '腕1']) 部.薄[n] = g(n === '胴' ? 'line' : 'polyline', {class:'ghost', 'stroke-width':6});
-  部.薄.頭 = g('circle', {r:長.頭 - 2, class:'ghost headg'});
-  for (const n of ['腕2', '脚2']) 部[n] = g('polyline', {class:'limb far', 'stroke-width':13});
-  部.胴 = g('line', {class:'limb', 'stroke-width':17});
-  部.脚1 = g('polyline', {class:'limb', 'stroke-width':14});
-  部.腕1 = g('polyline', {class:'limb', 'stroke-width':12});
-  部.頭 = g('circle', {r:長.頭, class:'headc'});
+  for (let k = 残像の数; k >= 1; k--){
+    const e = g('g', {class:'echo', opacity:(0.40 - k * 0.055).toFixed(2)}), 一 = {};
+    for (const [n, w] of 体の線) 一[n] = g('polyline', {'stroke-width':(w * .8).toFixed(1)}, e);
+    一.頭 = g('circle', {r:12}, e); 部.残像[k] = 一;
+  }
   部.道 = g('ellipse', {class:'path'}); 部.道点 = g('circle', {r:6, class:'pathdot'});
   部.道.style.display = 部.道点.style.display = 'none';
+  for (const [n, w, 奥] of 体の線){
+    部.体[n + '縁'] = g('polyline', {class:'pg-cut', 'stroke-width':w + (奥 === 'near' ? 7 : 5)});   // 奥の手足にも縁（残像と混ざらないように）
+    部.体[n] = g('polyline', {class:'pg ' + 奥, 'stroke-width':w});
+  }
+  部.頭 = g('circle', {r:15, class:'pg-head'});
+  部.弧 = g('polyline', {class:'arc'}); 部.矢 = g('polygon', {class:'archead'});
+  // 弧は奥の手足の上・手前の体の下に置く（体に重なる所は隠れ、体の外の通り道だけ見える。2026-12-07）
+  svg.insertBefore(部.弧, 部.体['胴縁']);   // 矢じりは一番上のまま（ヒップリフトのように弧が体に隠れても、向きは見える）
   return 部;
 }
 const 図 = document.getElementById('fig');
 const 部品 = 図を作る(図);
 部品.札 = document.getElementById('r-beat');
-function 線を置く(部, b){
-  const pts = (...ps) => ps.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
-  部.胴.setAttribute('x1', b.H[0]); 部.胴.setAttribute('y1', b.H[1]); 部.胴.setAttribute('x2', b.S[0]); 部.胴.setAttribute('y2', b.S[1]);
-  部.脚1.setAttribute('points', pts(b.H, b.K1, b.F1)); 部.脚2.setAttribute('points', pts(b.H, b.K2, b.F2));
-  部.腕1.setAttribute('points', pts(b.S, b.E1, b.W1)); 部.腕2.setAttribute('points', pts(b.S, b.E2, b.W2));
-  部.頭.setAttribute('cx', b.C[0]); 部.頭.setAttribute('cy', b.C[1]);
+function 体を置く(一, b, 縁も){
+  for (const [n] of 体の線){ const ps = 点の字(線の点(b, n)); 一[n].setAttribute('points', ps); if (縁も && 一[n + '縁']) 一[n + '縁'].setAttribute('points', ps) }
 }
-const 差 = (a, b, ks) => Math.max(...ks.map(k => Math.abs((a[k] || 0) - (b[k] || 0))));
-/* q＝いまの姿勢。先＝その拍の終わりの姿勢、元＝始めの姿勢（止める・キープのときは null） */
-function 描く(q, 部 = 部品, 先 = null, 元 = null){
-  const b = 骨(q);
-  線を置く(部, b);
-  const xs = [b.H[0], b.F1[0], b.F2[0], b.W1[0], b.W2[0], b.C[0]];
-  const l = Math.min(...xs), rr = Math.max(...xs);
-  部.影.setAttribute('cx', ((l + rr) / 2).toFixed(1)); 部.影.setAttribute('rx', Math.max(30, (rr - l) / 2 + 10).toFixed(1));
-  const 見せる = !!(先 && 元);
-  for (const e of Object.values(部.薄)) e.style.display = 見せる ? '' : 'none';
-  if (見せる) 線を置く(部.薄, 骨(先));
-  // 動かす所に色を付ける（その拍の始めと終わりで、手足は8度・胴は15度以上変わる所。頭は付けない）
-  const 脚 = 見せる && 差(元, 先, ['l1', 'k1', 'l2', 'k2']) >= 8, 腕 = 見せる && 差(元, 先, ['a1', 'f1', 'a2', 'f2']) >= 8, 体 = 見せる && 差(元, 先, ['t']) >= 15;
-  部.脚1.classList.toggle('move', 脚); 部.脚2.classList.toggle('move', 脚);
-  部.腕1.classList.toggle('move', 腕); 部.腕2.classList.toggle('move', 腕);
-  部.胴.classList.toggle('move', 体);
+/* 種目ごとに、1回の動きで体が通る範囲を測り、枠をそれに合わせる（寝た種目で上が空き、絵が小さく沈まないように）。縦横は 280:240 のまま */
+function 枠を合わせる(部, 名){
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+  for (let i = 0; i <= 60; i++){
+    const b = 骨(姿勢F(名, i / 60));
+    for (const k of ['H','S','K1','F1','K2','F2','E1','W1','E2','W2','T1','T2']){ x0 = Math.min(x0, b[k][0]); x1 = Math.max(x1, b[k][0]); y0 = Math.min(y0, b[k][1]) }
+    x0 = Math.min(x0, b.C[0] - 15); x1 = Math.max(x1, b.C[0] + 15); y0 = Math.min(y0, b.C[1] - 15);
+  }
+  const d = 道筋[名]; if (d){ x0 = Math.min(x0, 140 - d.rx - 40); x1 = Math.max(x1, 140 + d.rx + 40) }
+  // 矢印（体から16離した弧と矢じり）も枠に入れる。矢じりの長さ10と線の太さの分、14広く取る
+  let y1 = 長.地面 + 14;
+  if (!d) for (const [, , f0, f1] of (テンポ[名] || テンポ.rest).相){
+    if (f0 === f1) continue; const ps = 相の弧(名, f0, f1); if (!ps) continue;
+    for (const p of ps){ x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + 14) }   // 横と上は余白（30・22）が矢じりより広い
+  }
+  const 余 = 30, 下 = y1, 高 = 下 - (y0 - 22), 幅 = Math.max(x1 - x0 + 余 * 2, 高 * 280 / 240, 200), h = 幅 * 240 / 280;   // 余白は矢じり（10）と線の太さの半分（約9）より広く
+  const x = (x0 + x1) / 2 - 幅 / 2;
+  部.svg.setAttribute('viewBox', `${x.toFixed(1)} ${(下 - h).toFixed(1)} ${幅.toFixed(1)} ${h.toFixed(1)}`);
+  部.地面.setAttribute('x1', (x + 8).toFixed(1)); 部.地面.setAttribute('x2', (x + 幅 - 8).toFixed(1));
+  部.名 = 名; 部.弧鍵 = null;
+}
+/* その相で動かす手足（関節の角度が15度以上動く所。体の傾きにつられて脚まで赤くならないよう、胴は色を付けない） */
+function 動く手足(名, f0, f1){
+  if (f0 === f1) return {};
+  // 拍の中を8点に分けて、動いた幅で見る（ボクシング・肩タッチのように、1拍の中で出して戻す動きは始めと終わりが同じになるため）
+  const qs = Array.from({length: 9}, (_, i) => 姿勢F(名, f0 + (f1 - f0) * i / 8));
+  const 差 = ks => Math.max(...ks.map(k => Math.max(...qs.map(q => q[k] || 0)) - Math.min(...qs.map(q => q[k] || 0))));
+  const 幅 = {脚1: 差(['l1','k1']), 脚2: 差(['l2','k2']), 腕1: 差(['a1','f1']), 腕2: 差(['a2','f2'])};
+  // 脚が動く拍では、腕は脚より大きく動くときだけ赤（足踏みの腕振りのように、つられて振る腕まで赤くしない。2026-12-07 検品）
+  const 脚幅 = Math.max(幅.脚1, 幅.脚2), 脚動 = 脚幅 >= 15;
+  const 腕の赤 = w => w >= 15 && (!脚動 || w > 脚幅);
+  let 脚1 = 幅.脚1 >= 15, 脚2 = 幅.脚2 >= 15;
+  // 足踏みのように片足が上がり片足が下りる拍は、上がる脚だけ赤（下りて着く脚は支えなので白）
+  if (脚1 && 脚2){ const a = 骨(qs[0]), z = 骨(qs[8]), 上1 = a.F1[1] - z.F1[1], 上2 = a.F2[1] - z.F2[1];
+    if (上1 > 10 && 上2 < -10) 脚2 = false; else if (上2 > 10 && 上1 < -10) 脚1 = false }
+  return {脚1, 脚2, 腕1: 腕の赤(幅.腕1), 腕2: 腕の赤(幅.腕2)};
+}
+/* その相でいちばん長く動く関節の通り道（24等分の点）。選ぶのは赤くした手足の側の関節（スクワットで手に矢印が付かず、腰に付くように）：
+   脚が赤なら腰・膝・つま先、腕が赤なら肩・肘・手首。赤が無いときは全部から */
+function 相の弧(名, f0, f1){
+  let 最 = null, 長さ最 = 0;
+  const 動 = 動く手足(名, f0, f1), 候 = [];
+  if (動.脚1 || 動.脚2) 候.push('H'); if (動.脚1) 候.push('K1', 'T1'); if (動.脚2) 候.push('K2', 'T2');
+  if (動.腕1 || 動.腕2) 候.push('S'); if (動.腕1) 候.push('E1', 'W1'); if (動.腕2) 候.push('E2', 'W2');
+  for (const k of 候.length ? 候 : ['W1','W2','T1','T2','K1','K2','H','S']){
+    const ps = Array.from({length: 25}, (_, i) => 骨(姿勢F(名, f0 + (f1 - f0) * i / 24))[k]);
+    const L = ps.reduce((a, p, i) => i ? a + Math.hypot(p[0] - ps[i-1][0], p[1] - ps[i-1][1]) : 0, 0);
+    if (L > 長さ最 + 4){ 長さ最 = L; 最 = ps }
+  }
+  if (長さ最 <= 14) return null;
+  // 手足に重ならないよう、弧を16ずらす。向きは両側を試し、始め・中・終わりの体の線から遠い方（2026-12-07 検品）
+  const 体の点 = [];
+  for (const f of [f0, (f0 + f1) / 2, f1]){ const bb = 骨(姿勢F(名, f)); for (let i = 0; i < 12; i++) 体の点.push([bb.C[0] + 15 * Math.cos(i * Math.PI / 6), bb.C[1] + 15 * Math.sin(i * Math.PI / 6)]);   // 頭は円の縁で
+    for (const [n] of 体の線){ const ps = 線の点(bb, n); for (let i = 1; i < ps.length; i++) for (let t = 0; t <= 1; t += .2) 体の点.push([ps[i-1][0] + (ps[i][0] - ps[i-1][0]) * t, ps[i-1][1] + (ps[i][1] - ps[i-1][1]) * t]) } }
+  const ずらす = sg => 最.map((p, i) => { const q = 最[Math.min(24, i + 1)], o = 最[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * 16 * sg, p[1] + dx / L * 16 * sg] });
+  const 近さ = ps => ps.reduce((s, p) => s + Math.min(...体の点.map(c => Math.hypot(p[0] - c[0], p[1] - c[1]))), 0);
+  const 右 = ずらす(1), 左 = ずらす(-1), 選 = (近さ(右) >= 近さ(左) ? 右 : 左).map(p => [p[0], Math.min(p[1], 長.地面 - 4)]);   // 床の下には出さない
+  // 終わりの姿勢の体に半分以上隠れるなら、弧を体の上に出す（ヒップリフトの腰のように、体の外に道が無いとき）
+  const 終 = 体の点.slice(-体の点.length / 3), 隠 = 選.filter(p => Math.min(...終.map(c => Math.hypot(p[0] - c[0], p[1] - c[1]))) < 13).length;
+  選.上 = 隠 > 選.length / 2;
+  return 選;
+}
+/* q＝いまの姿勢（拍に合わせない静止の絵。最初の画面の休みの姿勢など） */
+function 描く(q, 部 = 部品){
+  const b = 骨(q); 体を置く(部.体, b, true);
+  // 仰向けの種目（胴が −60度より後ろへ倒れる）は、手前の腕を胴の後ろへ（胴が腕に削られて細く見えないように。2026-12-07 検品）
+  const 後 = (q.t || 0) <= -60;   // 仰向けだけ（腕立て伏せの腕は主役なので前のまま）
+  if (部.腕後 !== 後){ 部.腕後 = 後; const 前 = 後 ? 部.体['胴縁'] : 部.頭; 部.svg.insertBefore(部.体['腕1縁'], 前); 部.svg.insertBefore(部.体['腕1'], 前) }
+  部.頭.setAttribute('cx', b.C[0].toFixed(1)); 部.頭.setAttribute('cy', b.C[1].toFixed(1));
+  for (const [n] of 体の線) 部.体[n].classList.remove('move');
+  for (let k = 1; k <= 残像の数; k++) 部.残像[k].頭.parentNode.style.display = 'none';
+  部.弧.style.display = 部.矢.style.display = 'none';
 }
 /* 拍に合わせて描き、いまの言葉と何拍目かを出す */
 function 拍を描く(名, ms, 部, 添え){
+  if (部.名 !== 名) 枠を合わせる(部, 名);
   const x = 拍の位置(名, ms);
-  描く(姿勢F(名, x.f), 部, x.止め ? null : 姿勢F(名, x.b1), x.止め ? null : 姿勢F(名, x.b0));
-  const d = 道筋[名];
+  描く(姿勢F(名, x.f), 部);
+  // A：動かす手足に色
+  const 動 = 動く手足(名, x.f0, x.f1);
+  for (const [n] of 体の線) 部.体[n].classList.toggle('move', !!動[n]);
+  // A：その相の弧（相が替わったときだけ求め直す）
+  const d = 道筋[名], 鍵_弧 = 名 + '|' + x.f0 + '|' + x.f1;
+  if (部.弧鍵 !== 鍵_弧){
+    部.弧鍵 = 鍵_弧; const ps = d || x.止め ? null : 相の弧(名, x.f0, x.f1); 部.弧あり = !!ps;
+    if (ps) 部.svg.insertBefore(部.弧, ps.上 ? 部.矢 : 部.体['胴縁']);
+    部.弧.style.display = 部.矢.style.display = ps ? '' : 'none';
+    if (ps){
+      部.弧.setAttribute('points', 点の字(ps));
+      const a = ps[24], z = ps[20], dx = a[0] - z[0], dy = a[1] - z[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, sz = 10;
+      部.矢.setAttribute('points', 点の字([[a[0] + ux * sz, a[1] + uy * sz], [a[0] - uy * sz * .65, a[1] + ux * sz * .65], [a[0] + uy * sz * .65, a[1] - ux * sz * .65]]));
+    }
+  } else 部.弧.style.display = 部.矢.style.display = 部.弧あり ? '' : 'none';   // 前の種目の弧の点が残っていても出さない
+  // B：少し前の姿勢を薄く残す
+  for (let k = 1; k <= 残像の数; k++){
+    const 一 = 部.残像[k], y = 拍の位置(名, Math.max(0, ms - k * 残像の間)), b = 骨(姿勢F(名, y.f));
+    一.頭.parentNode.style.display = ''; 体を置く(一, b, false);
+    一.頭.setAttribute('cx', b.C[0].toFixed(1)); 一.頭.setAttribute('cy', b.C[1].toFixed(1));
+  }
   部.道.style.display = 部.道点.style.display = d ? '' : 'none';
   if (d){
     // 輪の中心は、その関節の1周の平均の位置（動きごとに1回だけ求める）
@@ -3132,7 +3234,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '31（12/7 00:45）', 版の記号 = '46c64b6e';
+const 版の名 = '33（12/7 01:22）', 版の記号 = '81873352';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -3468,7 +3570,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=46c64b6e', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=81873352', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
