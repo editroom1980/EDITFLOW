@@ -370,6 +370,32 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
 .kumi select{appearance:none;min-width:0;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:0 12px}
 .kumi select:disabled{opacity:.45}
 .kumi .kv{display:block;font-size:12px;color:var(--muted);margin:4px 2px 0}
+/* 段3：組み合わせは選ぶ箱でなく、名前と kcal の見える札を押して選ぶ（おすすめが先頭・家に無い物は後ろ） */
+.kg{display:flex;flex-direction:column;gap:6px}
+.kg>p{margin:0;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.kg>p small{font-weight:400;color:var(--muted);font-size:12px}
+.kcs{display:flex;flex-wrap:wrap;gap:6px}
+.kc{appearance:none;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;line-height:1.3;text-align:left;cursor:pointer;max-width:100%;-webkit-tap-highlight-color:transparent}
+.kc small{font-size:11px;font-weight:400;color:var(--muted)}
+.kc[aria-pressed="true"]{background:color-mix(in srgb,var(--food) 60%,var(--ink));border-color:color-mix(in srgb,var(--food) 60%,var(--ink));color:var(--bg)}
+.kc[aria-pressed="true"] small{color:var(--bg)}
+.kc.no{border-style:dashed;background:none}
+.kc:active{transform:scale(.97)}
+/* 段3：食事の行に「副菜・汁物」の札を出し、押すとすぐ選べる */
+.ml .kb{grid-column:2 / -1;appearance:none;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:0;padding:4px 14px;border-radius:99px;border:1px solid color-mix(in srgb,var(--food) 55%,var(--line));background:none;color:color-mix(in srgb,var(--food) 60%,var(--ink));font:inherit;font-size:12px;font-weight:700;cursor:pointer;max-width:100%;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+.ml .kb svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 段3：休んだ日は「回復」として埋める（抜けた日に見せない） */
+.day.rest .dot{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--rest) 18%,var(--raise));color:color-mix(in srgb,var(--rest) 50%,var(--ink));font-family:var(--f-body);font-size:12px}
+/* 段3：今日の食事の札（運動の画面から食事へ） */
+.tofood{appearance:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.tofood .label{grid-column:1 / -1}
+.tofood b{font-size:16px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.tofood b i{font-style:normal;color:var(--food)}
+.tofood small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.tofood .chev{width:10px;height:10px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);flex:none}
+/* 段3：段階と負荷は畳む（開いた画面を今日やることに絞る） */
+#dankai summary small{font-weight:400;font-size:12px;color:var(--muted);margin-left:auto;margin-right:12px;text-align:right}
+#dankai .card{border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;margin:0}
 .kumi-how summary{cursor:pointer;font-size:13px;color:var(--food);padding:4px 0}
 .kumi-how .ing,.kumi-how .howto{margin-top:8px}
 .chips.bunrui{margin:10px 0 2px}
@@ -713,10 +739,13 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
       <div class="advice" id="advice" hidden></div>
       <section class="card week" id="week" aria-label="週間目標"></section>
       <div class="stats" id="stats"></div>
+      <button type="button" class="card tofood" id="to-food" hidden></button>
     </div>
     <div class="col">
+      <details class="card fold" id="dankai"><summary>段階と負荷<small id="dankai-s"></small></summary>
       <section class="card ladder" id="ladder" aria-label="コア・プログレッション"></section>
       <section class="card ladder" id="levels" aria-label="負荷の段階"></section>
+      </details>
       <!-- 週ごとの回数は記録タブにまとめた（2026-11-16 依頼者「使う人目線で使いやすいわかりやすいアプリに」） -->
       <button type="button" class="card tolog" id="to-log"><span><b>記録とグラフを見る</b><small>運動した日・週ごとの回数・食事のカロリー</small></span><span class="chev" aria-hidden="true"></span></button>
       <details class="card fold" id="menus"><summary>メニュー一覧</summary><div id="menulist"></div></details>
@@ -743,6 +772,14 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
   <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT</p><h1>買い物</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><p class="d" id="today3"></p></div></header>
   <div class="grid">
     <div class="col">
+      <section class="card shop" aria-label="買い物リスト">
+        <div class="toolbar"><p class="label">買い物リスト</p><span class="pill" id="shop-left"></span></div>
+        <div id="shoplist"></div>
+        <div class="toolbar" style="margin-top:10px">
+          <label class="switch" for="o-pantry"><input type="checkbox" id="o-pantry">常備調味料を表示</label>
+          <button type="button" class="more" id="b-reset">チェックをリセット</button>
+        </div>
+      </section>
       <section class="card" aria-label="7日間の献立">
         <div class="toolbar"><p class="label">献立 ─ 7日間（押して設定）</p><span class="pill t-prep" id="wp-count"></span></div>
         <div class="weekplan" id="weekplan" style="margin-top:8px"></div>
@@ -756,14 +793,6 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
     <div class="col">
       <section class="card" id="link" aria-label="EDIT FLOW 連携"></section>
       <section class="card" id="pantry" aria-label="家にある食材"></section>
-      <section class="card shop" aria-label="買い物リスト">
-        <div class="toolbar"><p class="label">買い物リスト</p><span class="pill" id="shop-left"></span></div>
-        <div id="shoplist"></div>
-        <div class="toolbar" style="margin-top:10px">
-          <label class="switch" for="o-pantry"><input type="checkbox" id="o-pantry">常備調味料を表示</label>
-          <button type="button" class="more" id="b-reset">チェックをリセット</button>
-        </div>
-      </section>
     </div>
   </div>
 </div>
@@ -1105,7 +1134,8 @@ function 今週(){
   let cells = '';
   for (let i = 0; i < 7; i++){
     const d = 日付(足す日(始め, i)), 予 = 予定[d], 済 = s.日ご[d], 押せる = d <= t;
-    const 中 = `<span class="w">${曜[(i + 1) % 7]}</span><span class="dot">${済 ? '✓' : (予 ? esc(予['記号']) : '')}</span><span class="num">${Number(d.slice(8))}</span>`, 組 = `day ${予 ? 'plan' : ''} ${済 ? 'fin' : ''} ${d === t ? 'today' : ''}`;
+    const 休 = !済 && !予 && d < t;
+    const 中 = `<span class="w">${曜[(i + 1) % 7]}</span><span class="dot">${済 ? '✓' : (予 ? esc(予['記号']) : 休 ? '休' : '')}</span><span class="num">${Number(d.slice(8))}</span>`, 組 = `day ${予 ? 'plan' : ''} ${済 ? 'fin' : ''} ${休 ? 'rest' : ''} ${d === t ? 'today' : ''}`;
     cells += 押せる ? `<button type="button" class="${組}" data-d="${d}" aria-pressed="${!!済}" aria-label="${日の名(d)}${済 ? '：完了（押すと外す）' : '：押すと完了にする'}">${中}</button>` : `<div class="${組}">${中}</div>`;
   }
   const 残り = Math.max(0, 達成ライン - s.今週);
@@ -1193,7 +1223,7 @@ function 助言(){
   const el = $('advice');
   if (近い.length === 2 && 近い.every(e => e['きつさ'] <= 2)){
     el.hidden = false;
-    el.innerHTML = `<b>段階を上げた</b><span>2回続けて「楽」だったので、使った枠の種目を1段きつくした（下の「負荷の段階」で戻せる）。${設定.段 < 運動['体幹の段階'].length ? 'コアのレベルアップも候補。' : ''}</span>`;
+    el.innerHTML = `<b>段階を上げた</b><span>2回続けて「楽」だったので、使った枠の種目を1段きつくした（「段階と負荷」を開いた中の「負荷の段階」で戻せる）。${設定.段 < 運動['体幹の段階'].length ? 'コアのレベルアップも候補。' : ''}</span>`;
   } else if (近い.length === 2 && 近い.every(e => e['きつさ'] >= 5)){
     el.hidden = false;
     el.innerHTML = '<b>負荷ダウン推奨</b><span>短縮（−1ラウンド）を使用。継続を優先。</span>';
@@ -1781,7 +1811,8 @@ function 食事の状況(){
     return `<div class="ml ${cls}"><span class="label">${区分名[k]}</span>
       <button type="button" class="mn" data-k="${k}">${v.名 ? 名(v.名) : '未設定'}${sub}</button>
       <button type="button" class="icon" data-ok="${k}" aria-pressed="${v.状態 === '済'}" aria-label="${区分名[k]}を食べた" title="食べた"${v.r && v.状態 !== '外' ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>${済み印}</button>
-      <button type="button" class="icon" data-out="${k}" aria-pressed="${v.状態 === '外'}" aria-label="${区分名[k]}を外で食べた" title="外で食べた">${外印}</button></div>`;
+      <button type="button" class="icon" data-out="${k}" aria-pressed="${v.状態 === '外'}" aria-label="${区分名[k]}を外で食べた" title="外で食べた">${外印}</button>
+      ${v.組 && !v.rec ? `<button type="button" class="kb" data-kumi="${k}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10l-3-3M14 11H4l3 3"/></svg>${組みの足し(v.組).名々.length ? '副菜・汁物を替える' : '副菜・汁物を選ぶ'}</button>` : ''}</div>`;
   }).join('');
   $('ctx').innerHTML = `
     <div class="row"><span class="pill ${型.cls ? 't-' + 型.cls : ''}">${型.名}${型.記 ? '・' + 型.記 : ''}</span><span class="muted" style="font-size:13px">目標 ${目.kcal.toLocaleString()} kcal・P ${目.P} g</span></div>
@@ -1789,9 +1820,9 @@ function 食事の状況(){
       <div class="bar"><i style="width:${(済 / 幅 * 100).toFixed(1)}%"></i><i class="plan" style="width:${((全 - 済) / 幅 * 100).toFixed(1)}%"></i></div></div>
     <div class="meter"><div class="nums"><span><abbr title="体重×1.9g。減量中に筋肉を落とさない量">たんぱく質</abbr>　<b>${Math.round(P)}</b> / ${目.P} g</span><span>${P >= 目.P ? '目標達成' : '残り ' + Math.round(目.P - P) + ' g'}</span></div>
       <div class="bar"><i style="width:${Math.min(100, P / 目.P * 100).toFixed(1)}%"></i></div></div>
+    <div class="meals">${rows}</div>
     ${たんぱく質の助言(d, 全, P, 目)}
     ${調整の欄()}
-    <div class="meals">${rows}</div>
     <div class="extras">${足々.map((x, i) => `<div class="ex1"><span class="label">${esc({朝: '朝食', 昼: '昼食', 間食: '間食', 夕: '夕食', 夜: '夜食'}[x.t] || x.t)}</span><span class="n"><span>${名(x.名前)}${x.量 && x.量 !== 1 ? `<i class="q">×${x.量}</i>` : ''}</span><small><b>${x.kcal}</b> kcal・P <b>${x.p}</b> g${x.時 ? '・' + esc(x.時) : ''}</small></span><button type="button" class="icon" data-del="${i}" aria-label="${esc(x.名前)}を消す" title="消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
       ${食の日() !== d && 追加(食の日()).length ? `<p class="hint" style="margin:0">0〜4時に追加した分は ${esc(日の名(食の日()))} の分に入っている（記録タブで見られる）</p>` : ''}
       <button type="button" class="linkbtn" id="b-extra">＋ 間食・夜食を追加</button></div>
@@ -1801,6 +1832,11 @@ function 食事の状況(){
     <button type="button" class="go food" id="b-log">${外印}外で食べたものを記録</button>`;
   const ctx = $('ctx');
   ctx.querySelectorAll('.mn').forEach(b => b.addEventListener('click', () => 枠シート(b.dataset.k, d)));
+  // 段3：副菜・汁物の札を押すと、その料理のシートを組み合わせの所まで送って開く
+  ctx.querySelectorAll('.kb[data-kumi]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.kumi, v = 食の値(d, k); if (!v.r) return;
+    シート(v.r, k, d); requestAnimationFrame(() => { const pn = $('panel'), q = pn.querySelector('.kumi'), hd = pn.querySelector('.hd'); if (q) pn.scrollTop += q.getBoundingClientRect().top - (hd ? hd.getBoundingClientRect().bottom : pn.getBoundingClientRect().top) - 12 });
+  }));
   ctx.querySelectorAll('.cookb').forEach(b => b.addEventListener('click', () => { const r = R食(b.dataset.cook); if (r) 作り置きシート(r, +b.dataset.n, b.dataset.d) }));
   ctx.querySelectorAll('[data-ok]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.ok, v = 値[k];
@@ -2185,13 +2221,16 @@ function 量(x, 単位){
 }
 
 /* ── 作り方（シート）── */
-function 組みの欄(r, 組){
-  const 選 = (種, id) => `<select data-s="${種}" aria-label="${種}を選ぶ" ${組[種] ? '' : 'disabled'}>${レシピ.filter(x => x['区分'] === 種).map(x => `<option value="${x.id}" ${x.id === (id || (種 === '副菜' ? r['おすすめ副菜'] : 'j03')) ? 'selected' : ''}>${esc(x['名前'])}</option>`).join('')}</select>`;
-  const 値 = 種 => { const x = 組[種] && R食(組[種]); return x ? `<small class="kv">${x['kcal']}kcal・たんぱく質${x['たんぱく質']}g</small>` : '' };
-  return `<section class="kumi"><p class="label">組み合わせ</p>
-    ${r['主食込み'] ? '' : `<label class="chk"><input type="checkbox" data-t="ご飯" ${組.ご飯 ? 'checked' : ''}><span>ご飯</span></label>`}
-    <div class="krow"><label class="chk"><input type="checkbox" data-t="副菜" ${組.副菜 ? 'checked' : ''}><span>副菜</span></label><div>${選('副菜', 組.副菜)}${値('副菜')}</div></div>
-    <div class="krow"><label class="chk"><input type="checkbox" data-t="汁物" ${組.汁物 ? 'checked' : ''}><span>汁物</span></label><div>${選('汁物', 組.汁物)}${値('汁物')}</div></div>
+function 組みの欄(r, 組, d, 区分){
+  /* 段3（2026-12-07）：選ぶ箱をやめ、名前と kcal の見える札を押して選ぶ。おすすめを先頭に、家に材料が無い物は印を付けて後ろへ */
+  const 作れる = x => { try{ return !d || 家で作れるか(x, d, 区分) }catch(e){ return true } };
+  const 札 = (種, id, 字, 小, no) => `<button type="button" class="kc${no ? ' no' : ''}" data-slot="${種}" data-id="${id}" aria-pressed="${(種 === 'ご飯' ? String(!!組.ご飯) === id : (組[種] || '') === id)}"><span>${字}</span>${小 ? `<small>${esc(小)}</small>` : ''}</button>`;
+  const 候補 = 種 => レシピ.filter(x => x['区分'] === 種).map(x => ({x, ok: 作れる(x), 薦: x.id === r['おすすめ副菜']}))
+    .sort((a, b) => (b.薦 - a.薦) || (b.ok - a.ok));
+  const 列 = 種 => `<div class="kg"><p>${種}<small>${組[種] && R食(組[種]) ? `${R食(組[種])['kcal']}kcal・たんぱく質${R食(組[種])['たんぱく質']}g` : 'なし'}</small></p><div class="kcs">${札(種, '', 'なし')}${候補(種).map(c => 札(種, c.x.id, 名(c.x['名前']), `${c.x['kcal']}kcal${c.薦 ? '・おすすめ' : ''}${c.ok ? '' : '・家に無い'}`, !c.ok)).join('')}</div></div>`;
+  return `<section class="kumi"><p class="label">組み合わせ（押して選ぶ）</p>
+    ${r['主食込み'] ? '' : `<div class="kg"><p>ご飯</p><div class="kcs">${札('ご飯', 'true', 'あり')}${札('ご飯', 'false', 'なし')}</div></div>`}
+    ${列('副菜')}${列('汁物')}
     ${['副菜', '汁物'].filter(t => 組[t] && R食(組[t])).map(t => { const x = R食(組[t]); return `<details class="kumi-how"><summary>${t}：${名(x['名前'])}の材料と作り方</summary><div class="ing">${x['材料'].map(m => `<div><span>${esc(m[0])}</span><span>${量(m[1], m[2]) || 分量の字(m)}</span></div>`).join('')}</div><ol class="howto">${x['作り方'].map(st => `<li>${ご飯の字を足す(st)}</li>`).join('')}</ol></details>` }).join('')}
   </section>`;
 }
@@ -2215,7 +2254,7 @@ function シート(r, 区分, d, 下書き){
     <div class="hd"><div><p class="label">${区分名[区分] || 区分名[r['区分']]}・${esc(r['味'])}・${esc(r['傾向'])}</p><h2 id="sh-title">${名(r['名前'])}</h2></div><button type="button" class="x" id="sh-x" aria-label="閉じる"></button></div>
     <div class="tiles"><div><b class="p">${r['たんぱく質'] + 足.P + 主P}g</b><span>たんぱく質${組 && (足.k || 主K) ? '（組み合わせの合計）' : 主食行 ? '（主食込み）' : ''}</span></div><div><b>${r['kcal'] + 足.k + 主K}</b><span>kcal${組 && (足.k || 主K) ? '（合計）' : ''}</span></div>${セブンか(r) ? `<div><b>${r['価格'] ? '約' + r['価格'] + '円' : '─'}</b><span>価格（目安）</span></div>` : `<div><b>${r['分']}分</b><span>調理時間</span></div>`}<div><span class="effort" aria-label="手間 ${r['忙しさ']}/5">${[1,2,3,4,5].map(i => `<i class="${i <= r['忙しさ'] ? 'on' : ''}"></i>`).join('')}</span><span>手間 ${r['忙しさ']}/5</span></div></div>
     ${組の仲間(r).length > 1 ? `<section class="erabi"><p class="label">${esc(r['選び']['枠'])}を選ぶ</p><div class="seg two" role="group" aria-label="${esc(r['選び']['枠'])}">${組の仲間(r).map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === r.id}"><b>${esc(x['選び']['名'])}</b><span>P ${x['たんぱく質']}g・${x['kcal']}kcal${在庫あり() && !足りない(x).length ? '' : 在庫あり() ? '・家に無い' : ''}</span></button>`).join('')}</div></section>` : ''}
-    ${組 ? 組みの欄(r, 組) : ''}
+    ${組 ? 組みの欄(r, 組, d, 区分) : ''}
     ${夕の超え > 10 ? `<p class="tip">夕食の目安より約${夕の超え}kcal多い。${日の型(d).記 ? '運動の日なので、ご飯150gはそのまま食べてよい（運動のあとの回復のため）' : 'ご飯か副菜を外すと、目安に収まる'}</p>` : ''}
     <section><p class="label">${セブンか(r) ? '買う物（セブン‐イレブン）' : 組 ? (主食行 ? '主菜とご飯の材料（1人分）' : '主菜の材料（1人分）') : '材料（1人分）'}</p><div class="ing">${主食行}${r['材料'].map(m => `<div><span>${esc(m[0])}${!セブンか(r) && Object.keys(在庫E).length && !['調味料', 'コンビニ'].includes(m[3]) && 家の量(m[0]) !== false && !無.includes(m) ? '<small class="have">家にある</small>' : ''}</span><span>${量(m[1], m[2]) || 分量の字(m)}</span></div>`).join('')}</div></section>
     ${近い && 無.length ? `<p class="tip">家に無い材料：${esc(無.map(m => m[0]).join('・'))}。買い足すか、「家の材料で作れる」献立に替える</p>` : ''}
@@ -2227,11 +2266,12 @@ function シート(r, 区分, d, 下書き){
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
   p.querySelectorAll('.howto li').forEach(li => li.addEventListener('click', () => li.classList.toggle('ok')));
   // 組み合わせのチェックと選択：合計を計算し直す。献立に入っている食事なら、すぐ保存して Mac に送る
-  p.querySelectorAll('.kumi input[data-t], .kumi select[data-s]').forEach(el => el.addEventListener('change', () => {
-    const 新 = {主: r.id, ご飯: 組.ご飯, 副菜: '', 汁物: ''};
-    p.querySelectorAll('.kumi input[data-t]').forEach(c => { const t = c.dataset.t; if (t === 'ご飯') 新.ご飯 = c.checked; else 新[t] = c.checked ? p.querySelector(`.kumi select[data-s="${t}"]`).value : '' });
+  p.querySelectorAll('.kumi [data-slot]').forEach(el => el.addEventListener('click', () => {
+    const 種 = el.dataset.slot, 新 = {主: r.id, ご飯: 組.ご飯, 副菜: 組.副菜 || '', 汁物: 組.汁物 || ''};
+    if (種 === 'ご飯') 新.ご飯 = el.dataset.id === 'true'; else 新[種] = el.dataset.id;
     if (入){ 組みを保存(d, 区分, 新); 全体() }
     const top = p.scrollTop; シート(r, 区分, d, 新); p.scrollTop = top;
+    if (種 !== 'ご飯') 知らせ(新[種] ? `${種}を${名(R食(新[種])['名前'])}に${入 ? '替えた' : 'した'}` : `${種}をなしにした`);
   }));
   // 卵かナッツか（選べる組）：選んだ方をいつもの選びとして残す。献立に入っている食事なら、その日の献立も替えて Mac に送る
   p.querySelectorAll('.erabi button[data-id]').forEach(b => b.addEventListener('click', () => {
@@ -2472,7 +2512,7 @@ function 買い物(){
     const 全 = 買い物E['もの'].length, 残 = 買い物E['もの'].filter(([n]) => !済[n]).length;
     $('shop-left').textContent = `残り ${残}/${全}`;
     $('o-pantry').closest('label').hidden = true;
-    let html = `<p class="muted" style="font-size:13px;padding-top:6px">次の買い物 ${日の名(買い物E['日'])}・リマインダー「買い物」と同じ内容。売っている単位（パック）で書いてあり、済みにするとその量を在庫に足す。量が違えば「家にある食材」で直す${待ち ? '<br><span style="color:var(--food)">献立の変更を反映中（Mac で1〜2分）</span>' : ''}</p>`;
+    let html = `<p class="muted" style="font-size:13px;padding-top:6px;word-break:keep-all;overflow-wrap:anywhere">次の買い物 ${日の名(買い物E['日'])}・リマインダー「買い物」と同じ内容。売っている単位（パック）で書いてあり、済みにするとその量を在庫に足す。量が違えば「家にある食材」で直す${待ち ? '<br><span style="color:var(--food)">献立の変更を反映中（Mac で1〜2分）</span>' : ''}</p>`;
     for (const [場, 行] of Object.entries(群)){
       html += `<h3>${esc(場)}</h3>` + 行.map(([名前, 品, メモ, 材]) => `<label class="si ${済[名前] ? 'ok' : ''}"><input type="checkbox" data-key="${esc(名前)}" data-zai="${esc(材 || '')}" ${済[名前] ? 'checked' : ''}><span class="n">${esc(品)}<small>${esc(メモ)}</small></span><span class="q"></span></label>`).join('');
     }
@@ -2533,13 +2573,28 @@ function 画面(v, 動かさない){
   ['train', 'food', 'shop', 'log'].forEach(x => $('v-' + x).hidden = x !== v);
   document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
   if (!動かさない) $('scr').scrollTo(0, 0);
+  if (v === 'train') 今日の食事の札();
   if (v === 'food') 食事();
   if (v === 'shop') 買い物();
   if (v === 'log') 記録画面();
   try{ history.replaceState(null, '', v === 'train' ? '#' + 選.toLowerCase() : '#' + v) }catch(e){}
 }
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => 画面(b.dataset.v)));
-function 描き直す(){ ヒーロー(); 今週(); 体幹(); 負荷の段階(); マス目(); メニュー一覧(); 助言() }
+function 描き直す(){ ヒーロー(); 今週(); 体幹(); 負荷の段階(); マス目(); メニュー一覧(); 助言(); 今日の食事の札(); 段階の要約() }
+/* 段3：運動の画面に、次に食べる1食を1枚だけ出す。押すと食事の画面へ */
+function 今日の食事の札(){
+  const b = $('to-food'); if (!b) return;
+  try{
+    const d = 食の日(), 始 = d === 今日() ? 区分の順.indexOf(今の区分()) : 区分の順.length - 1, 候 = 区分の順.slice(Math.max(0, 始));
+    const k = 候.find(x => { const v = 食の値(d, x); return !v.rec && v.状態 !== '抜き' }) ;
+    if (!k){ b.hidden = true; return }
+    const v = 食の値(d, k), 主 = v.r ? v.r['名前'] : v.名, 相 = v.組 ? 組みの足し(v.組).名々 : [];
+    b.innerHTML = `<span class="label">次の食事・${esc(区分名[k])}</span><span><b>${名(主 || '未設定')}${相.map(x => ` <i>＋ ${名(x)}</i>`).join('')}</b><small>${Math.round(v.kcal)} kcal・たんぱく質 ${Math.round(v.P)} g</small></span><span class="chev" aria-hidden="true"></span>`;
+    b.hidden = false; b.onclick = () => 画面('food');
+  }catch(e){ b.hidden = true }
+}
+/* 段3：畳んだ「段階と負荷」の見出しに、いまの段を短く出す */
+function 段階の要約(){ const e = $('dankai-s'); if (e) e.textContent = `体幹 Lv.${Math.min(設定.段, (運動['体幹の段階'] || []).length || 1)}`; }
 function 負荷の段階(){
   const 段 = 運動['段階'], box = $('levels'); if (!box) return;
   box.hidden = !段; if (!段) return;
@@ -3354,7 +3409,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '36（12/7 04:48）', 版の記号 = '0a4685fa';
+const 版の名 = '37（12/7 05:19）', 版の記号 = '77bc1f93';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -3690,7 +3745,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=0a4685fa', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=77bc1f93', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
