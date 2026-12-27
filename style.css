@@ -769,7 +769,7 @@ html[data-theme="light"] .ag-day{background:#fff}
 /* ── 削除（2026-12-28） ── */
 .del-name { font-size: 17px; font-weight: 700; line-height: 1.5; margin: 2px 0 14px; }
 .del-choice { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; font: inherit; color: inherit; background: rgba(220, 60, 60, .10); border: 1px solid rgba(220, 60, 60, .45); }
-.del-choice b { display: block; font-size: 15px; } .del-choice span { display: block; margin-top: 3px; font-size: 12px; opacity: .75; }
+.del-choice b { display: block; font-size: 15px; } .del-choice > span { display: block; margin-top: 3px; font-size: 12px; opacity: .75; }
 .del-choice:hover { background: rgba(220, 60, 60, .2); }
 .cal-ev[data-act], .cal-dl[data-act] { cursor: pointer; }
 
@@ -785,7 +785,7 @@ html[data-theme="light"] .tbl-del{--del-col:#fff}
 /* 選んだ行・指した行は地が透けるので、固定の列だけ下の字が見えないように塗り重ねる */
 .tbl-del .table tr:hover td:last-child{background:var(--del-col,#14182a)!important}
 .tbl-del .table tr.sel td:last-child{background:linear-gradient(rgba(80,120,215,.08),rgba(80,120,215,.08)),var(--del-col,#14182a)!important}
-.pj-title,.issue-title,.t1,.nowcell .v,.ag-row b,.tl-item .t,.g-name,.gantt-title span{text-wrap:balance}
+.pj-title,.issue-title,.t1,.nowcell .v,.ag-row b,.tl-item .t,.g-name,.gantt-title span,.del-choice b,.del-name{text-wrap:balance}
 .gantt-title span{display:inline-block}
 @media (max-width: 760px) {
   .pj-top{flex-wrap:wrap}.pj-title{display:block;overflow:visible;flex:1 1 calc(100% - 44px)}

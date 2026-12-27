@@ -834,8 +834,7 @@ function 案件を消す(u, 範囲) {
     画面から外す([u]);
   } else {
     const m = u.月 || u.元.月, 道 = ['定例', { 名前: u.定例.名前 }];
-    if (!m) return 誤りを出す('月の書いてない回は削除できない');
-    if (範囲 === '以降') {
+    if (範囲 === '以降' && m) {
       const 月 = 先の月(u), us = 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && 月.includes(x.月 || x.元.月));
       直す('編集案件.json', [{ 道: 道.concat(['終わる月']), 値: 前の月(m) }], `${u.定例.名前}：${月の字(m)}以降を削除した`, { 計算: false });
       画面から外す(us);
@@ -854,7 +853,7 @@ function 削除した項目() {
   (s.消した案件 || []).forEach((x, i) => { if (!(a.案件 || []).some(y => y.名前 === x.名前)) out.push({ 名: x.名前, 日: x._消した日, 種: '案件', i }); });
   (a.定例 || []).forEach(t => {
     if (t.終わる月) out.push({ 名: `${t.名前}（${月の字(t.終わる月)}より後のすべての月）`, 日: '', 種: '定例の先', t: t.名前 });
-    (t.回 || []).forEach(r => { if (r.中止) out.push({ 名: `${t.名前}（${月の字(r.月)}）`, 日: r.中止, 種: '定例の月', t: t.名前, 月: r.月 }); });
+    (t.回 || []).forEach(r => { if (r.中止) out.push({ 名: `${t.名前}（${r.月 ? 月の字(r.月) : r.取材先}）`, 日: r.中止, 種: '定例の月', t: t.名前, 回: r.月 ? { 月: r.月 } : { 取材先: r.取材先 } }); });
   });
   for (const [k, v] of Object.entries(s.消した回 || {})) { const x = v && typeof v === 'object' ? v : { 名: k, 日: v }; out.push({ 名: x.名 || k, 日: x.日, 種: '回', 鍵: k }); }
   for (const [k, v] of Object.entries(s.カレンダーで消した || {})) out.push({ 名: `${mdw(v.日付)} ${v.題}`, 日: v.消した日, 種: '予定', 鍵: k });
@@ -868,7 +867,7 @@ function 削除を戻す(n) {
     直す('編集案件.json', [{ 道: ['案件'], 足す: 中 }], '', { undo: false, 計算: false });
     直す('EDITFLOW設定.json', [{ 道: ['消した案件', x.i], 消す: true }], `「${x.名}」を戻した`, { undo: false, 計算: false });
   } else if (x.種 === '定例の先') 直す('編集案件.json', [{ 道: ['定例', { 名前: x.t }, '終わる月'], 消す: true }], `${x.t}：先の月を戻した`, o);
-  else if (x.種 === '定例の月') 直す('編集案件.json', [{ 道: ['定例', { 名前: x.t }, '回', { 月: x.月 }, '中止'], 消す: true }], `「${x.名}」を戻した`, o);
+  else if (x.種 === '定例の月') 直す('編集案件.json', [{ 道: ['定例', { 名前: x.t }, '回', x.回, '中止'], 消す: true }], `「${x.名}」を戻した`, o);
   else if (x.種 === '回') 直す('EDITFLOW設定.json', [{ 道: ['消した回', x.鍵], 消す: true }], `「${x.名}」を戻した`, o);
   else 直す('EDITFLOW設定.json', [{ 道: ['カレンダーで消した', x.鍵], 消す: true }], `「${x.名}」を戻した`, o);
   if (ui.sheet) シートを描く();
@@ -1640,10 +1639,10 @@ function シートを描く() {
     const u = 単位を探す(s.u);
     if (!u) return シートを閉じる();
     head = `<button class="sheet-back" data-act="closeSheet">キャンセル</button><div class="sheet-title">DELETE　削除</div><span style="width:50px"></span>`;
-    const 札 = (範, 題, us) => `<button class="del-choice" data-act="delDo" data-u="${esc(u.id)}" data-r="${範}"><b>${題}</b><span>${esc(消える物(us))}をカレンダーから外す</span></button>`;
-    const 月 = u.種 === '案件' ? [] : 先の月(u);
+    const 札 = (範, 題, us) => `<button class="del-choice" data-act="delDo" data-u="${esc(u.id)}" data-r="${範}"><b>${語(題)}</b><span>${消える物(us) === '予定なし' ? 'カレンダーに入っている予定は無い' : esc(消える物(us)) + 'をカレンダーから外す'}</span></button>`;
+    const 月 = u.種 === '案件' || !(u.月 || u.元.月) ? [] : 先の月(u);   // 月の書いてない納品済の回は、その回だけ
     body = `<div class="del-name">${esc(u.名前)}</div>${u.種 === '案件' ? 札('', 'この案件を削除', [u])
-      : 札('この月', `${月の字(月[0] || u.元.月)}だけ削除`, [u]) + (月.length > 1 ? 札('以降', `${月の字(月[0])}以降をすべて削除（${月.map(月の字).join('・')}）`, 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && 月.includes(x.月 || x.元.月))) : '')}
+      : 札('この月', 月[0] || u.元.月 ? `${月の字(月[0] || u.元.月)}だけ削除` : 'この回を削除', [u]) + (月.length > 1 ? 札('以降', `${月の字(月[0])}以降をすべて削除（${月.map(月の字).join('・')}）`, 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && 月.includes(x.月 || x.元.月))) : '')}
       <div class="hint" style="margin-top:10px">削除後も「設定」の「削除した項目」から戻せる</div>`;
   }
   if (s.kind === 'auto') {
@@ -2623,6 +2622,14 @@ EF.ボタンで試す = async () => {
       報(定.every(u => !単位を探す(u.id)) && !(P().締切 || []).some(k => 定.some(u => u.締切.some(x => x.id === k.id)) && 単位を探す(h.id)), `以降をすべて削除 → 定例の残り ${定.filter(u => 単位を探す(u.id)).length}件`);
       取り消す(); await 待つ(); await 読む();
       報(定.every(u => 単位を探す(u.id)), `⌘Z で戻す → ${定.filter(u => 単位を探す(u.id)).length}件`);
+    }
+    // どの案件・回でも削除の画面が開くか（月の書いてない納品済の回で開かなかった。2026-12-28）
+    const 開かない = 単位().filter(u => { try { 削除を開く(u); return !document.querySelector('.del-choice'); } catch (e) { return true; } finally { ui.sheet = null; } }); シートを閉じる();
+    報(!開かない.length, `削除の画面が全部の ${単位().length}件で開く${開かない.length ? '：開かない ' + 開かない.map(u => u.名前).join('・') : ''}`);
+    const 月無 = 単位().find(u => u.種 === '回' && !u.元.月);
+    if (月無) {
+      案件を消す(月無, 'この月'); await 待つ(); await 読む(); const 消 = !単位を探す(月無.id), i = 削除した項目().findIndex(x => x.名.includes(月無.元.取材先));
+      削除を戻す(i); await 待つ(); await 読む(); 報(消 && i >= 0 && !!単位を探す(月無.id), `月の無い回「${月無.元.取材先}」を削除して、設定から戻す`);
     }
     const u = 案().slice(-1)[0], 数案 = A().案件.length;
     開く('deadlines'); const b = document.querySelector(`#main [data-act="delOpen"][data-u="${u.id}"]`); if (!b) 開く('projects', u);
