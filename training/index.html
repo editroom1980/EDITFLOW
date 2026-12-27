@@ -727,35 +727,543 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
   .confetti{display:none}
   .goal .fg,.meter .bar i,.switch input,.switch input::after{transition:none}
 }
+
+/* ════════ 洗練（2026-12-28 依頼者「デザインは今の感じでもっと見やすく洗練させろ」）════════
+   地の桃色・赤1色・Barlow の数字・輪は、そのまま。変えたのは整え方だけ
+   ・差し色は赤だけ（食事の茶・買い物の青は赤にそろえた）。小さい字の赤は --go-t（濃さ 4.7 以上）
+   ・字の段は 28・22・17・16・14 と、下の札の 12 だけ。小見出しは 17px の普通の字
+   ・枠線をやめて薄い影に。箱の中に箱を置かず、余白と細い線で分ける
+   ・押す所は 44px 以上。絵だけのボタンには言葉を付ける */
+:root{--fill:#DC3526;--sel:color-mix(in srgb,var(--ink) 11%,var(--raise));--food:var(--go);--prep:var(--go);--go-t:#FF8371;--muted:#D3ABA7;--hero1:#5A1420;--hero2:#38101A;--soft:color-mix(in srgb,var(--go) 12%,var(--surface));--hair:color-mix(in srgb,var(--ink) 11%,transparent);--shadow:inset 0 0 0 1px rgba(255,243,240,.05);
+  --m1:#FFD9D0;--m2:#FF9C8A;--m3:#EE4F3B;--m4:#A32A22}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--go:#DC3526;--sel:#FFFFFF;--go-t:#BC2418;--food:var(--go);--prep:var(--go);--muted:#7A4E4C;--raise:#F8ECE9;--line:#EAD6D2;--hero1:#FFEFEB;--hero2:#FFDDD6;--hair:color-mix(in srgb,var(--ink) 10%,transparent);--shadow:0 1px 2px rgba(74,18,12,.05),0 10px 28px -8px rgba(74,18,12,.10);
+  --m1:#F2AB9F;--m2:#E4604F;--m3:#B02A20;--m4:#5E0F18}}
+:root[data-theme="light"]{--go:#DC3526;--sel:#FFFFFF;--go-t:#BC2418;--food:var(--go);--prep:var(--go);--muted:#7A4E4C;--raise:#F8ECE9;--line:#EAD6D2;--hero1:#FFEFEB;--hero2:#FFDDD6;--hair:color-mix(in srgb,var(--ink) 10%,transparent);--shadow:0 1px 2px rgba(74,18,12,.05),0 10px 28px -8px rgba(74,18,12,.10);
+  --m1:#F2AB9F;--m2:#E4604F;--m3:#B02A20;--m4:#5E0F18}
+body{font-size:16px;line-height:1.55}
+.card{border:0;border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.label,.shop h3{font-size:17px;font-weight:700;letter-spacing:0;color:var(--ink);line-height:1.35}
+.label small{font-size:14px;font-weight:400;color:var(--muted);margin-left:8px}
+abbr[title]{text-decoration:none;cursor:inherit}
+.pill{font-size:13px;letter-spacing:0;padding:4px 10px;line-height:1.3}
+.pill.t-go,.pill.t-food,.pill.t-prep{background:var(--soft);color:var(--go-t)}
+.hint,.wnote,.src,.rice,.setg .hint,.sheet .hint,.settings .hint{font-size:14px}
+
+.wrap p.muted,.sheet p.muted{font-size:14px!important;line-height:1.6}
+/* 頭：印・名前・日付を左に、設定を右に */
+.wrap{gap:12px;padding-top:14px}
+.vhead,.vhead{align-items:center;padding:0 2px 4px}
+.vhead > div:first-child{display:block;position:relative;padding-left:56px;min-width:0}
+.brand{display:block;font-size:13px;line-height:16px;letter-spacing:.1em;color:var(--go-t);margin:0;white-space:nowrap}
+.brand .mark{position:absolute;left:0;top:0;width:46px;height:46px;border-radius:12px;box-shadow:none}
+.brand .d{display:inline;font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:10px}
+.vhead h1,.vhead h1{font-size:26px;line-height:30px;letter-spacing:0;font-weight:900}
+.gear{width:44px;height:44px;margin:0;border:0;box-shadow:var(--shadow)}
+
+/* 下の札 */
+nav.tabs{border-top:0;box-shadow:0 -1px 0 var(--hair)}
+nav.tabs button{font-size:12px;letter-spacing:0;gap:3px;border-radius:16px;min-height:54px}
+nav.tabs button[aria-current="page"]{background:none;color:var(--go-t);font-weight:900}
+nav.tabs button[aria-current="page"] svg,nav.tabs button[data-v="food"][aria-current="page"] svg,nav.tabs button[data-v="shop"][aria-current="page"] svg{stroke:var(--go);stroke-width:2.3}
+
+/* ── トレーニング ── */
+.hero{gap:0;padding:18px;background:linear-gradient(165deg,var(--hero1) 0%,var(--hero2) 100%)}
+.hero .when{font-size:16px;font-weight:700;color:var(--go-t);line-height:1.3}
+.hero .when b{font-family:var(--f-num);font-size:21px;font-weight:700;letter-spacing:.01em;margin-left:2px}
+.hero .when span{font-weight:400;font-size:14px;color:var(--muted);margin-left:8px}
+.hero .hd1{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:12px;align-items:center;margin-top:2px}
+.hero .title{display:block}
+.hero .title .kn{display:flex;align-items:flex-end;gap:12px}
+.hero .title .k,.hero .k{font-size:72px;line-height:.78;flex:none}
+.hero .title .name{font-size:25px;line-height:1.2;margin-bottom:-3px}
+.hero .title .part{display:block;font-size:16px;line-height:1.45;margin-top:12px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.nagasa{position:relative;width:124px;height:124px}
+.nagasa svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.nagasa circle{fill:none;stroke-width:8.5}
+.nagasa .t{stroke:color-mix(in srgb,var(--go) 17%,transparent)}
+.nagasa .g{stroke:var(--go)}
+.nagasa .p{stroke:color-mix(in srgb,var(--go) 48%,var(--hero1))}
+.nagasa .nk{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-num);font-weight:700;font-size:46px;line-height:.86}
+.nagasa small{font-family:var(--f-body);font-size:14px;font-weight:700;color:var(--muted);line-height:1.2;margin-top:5px}
+.hero .ways{margin:14px 0 0;padding-top:14px;box-shadow:0 -1px 0 var(--hair);font-size:16px;line-height:1.6}
+.hero .ways b{font-weight:700}
+.hero .todayex{display:block;margin:2px 0 0;font-size:16px;line-height:1.65;color:var(--ink)}
+.hero .todayex{text-wrap:wrap;font-size:min(16px,4.05vw)}
+.hero .todayex b{font-weight:500;display:inline-block}
+.hero .todayex b:not(:last-child)::after{content:"、"}
+.hero .kazu{font-size:14px;color:var(--muted);margin-top:6px}
+.hero .kazu b{font-family:var(--f-num);font-size:17px;font-weight:600;color:var(--ink);margin-right:1px}
+.hero .burn{display:block;font-size:14px;margin:10px 0 0}
+.hero .burn .pill{margin-right:8px}
+.hero .actions{margin-top:16px;gap:6px 12px;justify-content:space-between}
+.hero .actions .go{flex:1 0 100%;min-height:60px}
+.go{font-size:20px;letter-spacing:.06em;border-radius:18px;padding:14px 22px;font-weight:900;line-height:1.25}
+.go svg{width:20px;height:20px}
+.go.food{background:var(--go)}
+.go.ghost{opacity:1;background:var(--raise);color:var(--ink);font-weight:700;letter-spacing:.02em}
+.hero.off .go.ghost{background:var(--raise)}
+.hero .switch{min-height:44px;font-size:15px;color:var(--ink);gap:10px}
+.switch input{flex:none;width:46px;height:28px;border-radius:14px;background:color-mix(in srgb,var(--ink) 22%,var(--surface))}
+.switch input::after{top:3px;left:3px;width:22px;height:22px;background:#fff;box-shadow:0 1px 3px rgba(40,0,0,.25)}
+.switch input:checked::after{transform:translateX(18px);background:#fff}
+.linkbtn{border:0;color:var(--go-t);font-size:15px;min-height:44px;padding:0 4px;display:inline-flex;align-items:center;gap:6px;border-radius:12px}
+.linkbtn .chev{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:2px}
+.linkbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hero .shuffle{margin-left:0}
+#b-extra svg{margin-left:-4px}
+.walk{font-size:15px;color:var(--ink);margin-top:12px}
+.advice{border:0;background:var(--soft);font-size:15px;border-radius:18px;padding:14px 16px;flex-direction:column;gap:2px}
+.advice b{color:var(--ink)}
+
+.week{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.week .head{align-items:baseline}
+.week .now{font-size:15px;color:var(--muted)}
+.week .now b{font-family:var(--f-num);font-size:30px;line-height:1;font-weight:700;color:var(--ink);margin-right:3px}
+.days{gap:2px}
+.day,button.day{font-size:13px;gap:5px;color:var(--muted);min-height:66px;justify-content:flex-start}
+.day .dot,.day .dot{width:40px;height:40px;border-radius:50%;border:0;background:var(--raise);font-size:19px;color:var(--muted)}
+.day.plan .dot{background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--go) 38%,var(--surface));color:var(--go-t)}
+.day.fin .dot{background:var(--fill);box-shadow:none;color:#fff}
+.day.rest .dot{background:var(--raise);color:var(--muted);font-size:13px}
+.day.today .w{color:var(--go-t);font-weight:900}
+.day.today .dot{box-shadow:inset 0 0 0 2.5px var(--go)}
+.day.today.fin .dot{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--go)}
+.day .num{display:none}
+.weekmsg{font-size:15px;line-height:1.5}
+.weekmsg .linkbtn{padding:0;margin:-2px 0 -8px}
+.stats{gap:0;padding-top:14px;box-shadow:0 -1px 0 var(--hair)}
+.stat{border:0;background:none;padding:0 0 0 14px;border-radius:0;gap:5px}
+.stat:first-child{padding-left:0}
+.stat + .stat{box-shadow:-1px 0 0 var(--hair)}
+.stat .label{font-size:14px;letter-spacing:0;color:var(--muted);font-weight:400}
+.stat b,.stat b{font-size:28px}
+.stat b small{font-size:15px;font-family:var(--f-body);font-weight:500}
+
+.tofood{gap:2px 12px;min-height:72px;padding:14px 18px}
+.tofood .label{font-size:14px;font-weight:400;color:var(--muted)}
+.tofood b{font-size:17px}
+.tofood b i{color:var(--ink);font-weight:500}
+.tofood small,.tolog small{font-size:14px;margin-top:3px}
+.group{padding:0;overflow:hidden}
+.group > .card{border-radius:0;box-shadow:none;background:none;margin:0}
+.group > * + *{box-shadow:0 -1px 0 var(--hair)!important}
+.tolog{padding:12px 18px;min-height:64px;border:0;appearance:none;background:none}
+.tolog b{font-size:17px}
+details.fold summary{padding:0 18px;min-height:60px;font-size:17px}
+#dankai summary small,details.fold summary small{font-size:14px;font-weight:400;color:var(--muted);margin-left:auto;margin-right:12px}
+.chev,.tofood .chev,.tolog .chev{width:9px!important;height:9px!important;border-width:2px 2px 0 0;opacity:.75;margin-right:2px}
+#dankai .card{border:0;padding:16px 18px}
+#dankai .card + .card{box-shadow:0 -1px 0 var(--hair)}
+.steps i.now{box-shadow:none}
+.steps i{height:6px}
+.lvk b{font-family:var(--f-num);font-size:15px;font-weight:600;margin-left:5px}
+.lvk{font-size:14px;border:0;background:var(--soft);color:var(--go-t);padding:2px 8px;vertical-align:1px}
+.lvrow{border-color:var(--hair)}
+.ladder .nx{font-size:14px}
+button.mini{width:44px;height:44px;border:0;font-size:20px;border-radius:14px}
+.menulist{border-color:var(--hair)}
+.mrow{border-color:var(--hair);min-height:68px;grid-template-columns:26px 1fr auto}
+.mrow .s{word-break:keep-all;overflow-wrap:anywhere}
+.mrow[aria-current="true"]{background:var(--soft)}
+.mrow .n{font-size:16px;line-height:1.4}
+.mrow .s,.mplan .it .c,.mplan .it .see{font-size:14px}
+.mrow .s{line-height:1.45;display:block}
+.mplan .ph{font-size:15px;letter-spacing:0;color:var(--ink);padding-top:18px}
+.mplan .it{border-color:var(--hair);padding:10px 0;font-size:16px;min-height:52px}
+.mplan .it .see{color:var(--go-t)}
+.mplan .it .t{font-size:17px}
+
+/* ── 食事 ── */
+.ctx{background:var(--surface);gap:0}
+.ctx .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ctx .head span{font-size:14px;color:var(--muted)}
+.mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:12px 0 16px}
+.meter{gap:7px}
+.meter .nm{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:6px;line-height:1.3}
+.meter .nm b{color:var(--go-t);font-weight:700}
+.meter .nums{justify-content:flex-start;gap:4px;font-size:14px;font-family:var(--f-num);line-height:1;font-size:17px}
+.meter .nums b{font-size:34px;line-height:.95}
+.meter .bar{height:7px;border-radius:4px;background:color-mix(in srgb,var(--go) 13%,var(--surface));gap:0}
+.meter .bar i.plan,.meter.over .bar i.plan{background:color-mix(in srgb,var(--go) 42%,var(--surface))}
+.meals{gap:0}
+.ml{grid-template-columns:minmax(0,1fr) 60px;gap:0 10px;background:none;border:0;border-radius:0;padding:14px 0 6px;box-shadow:0 -1px 0 var(--hair);align-items:start}
+.ml.done,.ml.out{border:0}
+.ml > .mn:nth-last-child(2){padding-bottom:10px}
+.ml .soe{display:block;font-size:15px;font-weight:500;line-height:1.45}
+.ml .soe.mi{color:var(--muted);font-size:14px;font-weight:400}
+.ml .mn{font-size:17px;line-height:1.4;padding:0;min-height:44px}
+.ml .mn small,.ml .mn small{font-size:14px;margin:0 0 3px;color:var(--muted);line-height:1.4}
+.ml .mn small em{font-style:normal;font-weight:700;color:var(--go-t);margin-right:8px}
+.ml .mn small b{font-size:16px}
+.ml .tabeta{appearance:none;border:0;background:none;padding:0;width:60px;min-height:66px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;line-height:1.2;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ml .tabeta i{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--go) 80%,var(--surface));display:grid;place-items:center;transition:background-color .18s,transform .18s}
+.ml .tabeta svg{width:22px;height:22px;fill:none;stroke:var(--go);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ml .tabeta[aria-pressed="true"]{color:var(--go-t)}
+.ml .tabeta[aria-pressed="true"] i{background:var(--go);box-shadow:none}
+.ml .tabeta[aria-pressed="true"] svg{stroke:#fff}
+.ml .tabeta:active i{transform:scale(.94)}
+.ml .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px}
+.ml .acts button{appearance:none;border:0;background:none;padding:0;min-height:44px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
+.ml .acts button[aria-pressed="true"]{color:var(--go-t)}
+.ml .acts svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.extras{margin:0;gap:0;box-shadow:0 -1px 0 var(--hair);padding:2px 0}
+.extras .ex1{grid-template-columns:minmax(0,1fr) 44px;background:none;border:0;border-radius:0;padding:10px 0;gap:0 10px;box-shadow:0 1px 0 var(--hair)}
+.extras .ex1 .n{font-size:16px}
+.extras .ex1 .n small{font-size:14px;order:-1}
+.extras .ex1 .n small em{font-style:normal;font-weight:700;color:var(--go-t);margin-right:8px}
+.extras .ex1 .n small b{font-size:16px}
+.extras .ex1 .icon{background:none}
+.icon{border:0;width:44px;height:44px;border-radius:14px}
+.icon svg{width:20px;height:20px}
+.cook{border:0;border-radius:0;box-shadow:0 -1px 0 var(--hair);padding:12px 0 4px;font-size:14px;display:block}
+.cookb{font-size:16px;min-height:44px;width:100%;justify-content:space-between;padding:0}
+.cookb.done{color:var(--go-t)}
+.ctx .hint{box-shadow:0 -1px 0 var(--hair);padding:12px 0}
+.ctx .hint b{font-size:18px}
+.ctx > .go{margin-top:6px}
+.adj{border:0;background:var(--soft);border-radius:16px;padding:14px;margin:4px 0 12px}
+.adj-lead,.adj-note{font-size:15px}
+.adj-note{font-size:14px}
+.adj-opts button{border:0;border-radius:14px;padding:12px}
+.adj-opts button b{font-size:16px}
+.adj-opts button .tag{font-size:14px}
+.adj-opts button .tag i{color:var(--go-t)}
+.adj-opts button small{font-size:14px}
+.adj-opts button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--go)}
+.adj-opts button[aria-pressed="true"] b{color:var(--go-t)}
+.ptip{background:var(--raise);border-radius:16px;padding:12px 14px 6px;margin:2px 0 14px;gap:0}
+.ptip p{border:0;padding:0;font-size:15px;color:var(--ink)}
+.ptip .linkbtn{margin:0;padding:0}
+.seg{border-radius:16px;padding:4px;gap:2px}
+.seg button,.seg.two button,.seg.three button,.seg.four button,.seg.five button{min-height:44px;border-radius:12px;padding:4px 2px;font-size:15px;justify-content:center;font-weight:700}
+.seg button span{font-size:13px;font-weight:400}
+.seg button b{font-size:21px}
+.seg button[aria-pressed="true"],.seg.two button[aria-pressed="true"]{background:var(--sel);color:var(--go-t);box-shadow:0 1px 3px rgba(74,18,12,.14)}
+.seg button[aria-pressed="true"] b{color:var(--go-t)}
+.filters{gap:12px}
+.fl .label{font-size:15px;align-items:baseline}
+.fl .label span + span{font-weight:400;font-size:14px;color:var(--muted)}
+details.more-f summary{font-size:15px;min-height:44px;color:var(--ink)}
+#filters{padding-bottom:10px}
+.chip{border:0;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.chip[aria-pressed="true"]{background:var(--fill);border:0;color:#fff;box-shadow:none;font-weight:700}
+.chips.bunrui{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}
+.chips.bunrui::-webkit-scrollbar{display:none}
+.chips.bunrui .chip{flex:none}
+.picks{gap:10px}
+.picks .toolbar{padding:6px 2px 0;flex-wrap:nowrap;align-items:baseline}
+.picks .toolbar > span{font-size:14px;color:var(--muted);text-align:right}
+.pick{border:0!important;border-radius:20px;box-shadow:var(--shadow);padding:15px 18px;gap:6px 12px}
+.pick .n{font-weight:700;line-height:1.4}
+.pick .m{font-size:14px;gap:2px 16px;align-items:baseline}
+.pick .m b,.pick .m b.p{font-size:22px;color:var(--ink);line-height:1.1}
+.pick .tags{gap:6px 10px;font-size:14px;color:var(--muted);align-items:center}
+.more{font-size:15px;min-height:44px;color:var(--go-t);text-decoration:none;font-weight:700}
+details.oshii summary{font-size:16px;font-weight:700;color:var(--ink)}
+details.oshii .pick{margin-top:8px}
+
+/* ── 料理の札（下から出る）── */
+.sheet .panel{border-radius:26px 26px 0 0;gap:18px}
+.sheet .grab{width:44px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.sheet .hd{box-shadow:none;padding-bottom:6px}
+.sheet .panel{gap:16px}
+.sheet section > .label:not(:last-child),.setg > .label{margin-bottom:8px}
+.setg > .label{margin-bottom:0}
+#rc-rec:empty,#rc-out:empty{display:none}
+.addrow input{min-width:0}
+.x:focus-visible{outline-color:color-mix(in srgb,var(--ink) 35%,transparent)}
+.sheet .goukei{font-size:14px;color:var(--muted);margin-top:-6px}
+.sheet .hd .label{font-size:14px;font-weight:400;color:var(--muted);margin-bottom:2px}
+.sheet h2{font-size:23px;line-height:1.35}
+.x{width:44px;height:44px}
+.x::before,.x::after{left:15px;top:21px}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0;padding:2px 0}
+.tiles div{background:none;border-radius:0;padding:0 8px 0 12px;gap:4px;min-width:0}
+.tiles div:first-child{padding-left:0}
+.tiles div + div{box-shadow:-1px 0 0 var(--hair)}
+.tiles b,.tiles b.p{font-size:27px;color:var(--ink);white-space:nowrap;letter-spacing:-.005em}
+.tiles b small{font-size:14px!important;font-weight:500}
+.tiles span{font-size:13px;line-height:1.35}
+.effort{height:28px}
+.effort i{height:6px;border-radius:3px}
+.ing div{border-color:var(--hair);padding:11px 0;font-size:16px}
+.ing div span:last-child{font-size:16px}
+.ing div.base span:first-child{color:var(--ink)}
+.ing small.have,.ing div span small.muted{font-size:13px;color:var(--go-t)}
+.ing div span small.muted{color:var(--muted)}
+.kumi{background:none;padding:0;border-radius:0;gap:14px}
+.kg{gap:8px}
+.kg>p{font-size:15px}
+.kg>p small{font-size:14px}
+.kc{border:0;box-shadow:inset 0 0 0 1px var(--line);font-size:15px;padding:7px 14px;border-radius:14px;background:none}
+.kc small{font-size:13px}
+.kc[aria-pressed="true"]{background:var(--fill);box-shadow:none;color:#fff}
+.kc[aria-pressed="true"] small{color:#fff}
+.kc.no{box-shadow:none;background:var(--raise);color:var(--muted)}
+.kumi-how summary{font-size:15px;color:var(--go-t);font-weight:700;min-height:44px;display:flex;align-items:center}
+.erabi{margin:0}
+.erabi .seg button span{font-size:13px}
+.howto{gap:0}
+.howto li{background:none;border-radius:0;padding:12px 0;font-size:16px;line-height:1.6;box-shadow:0 1px 0 var(--hair);grid-template-columns:30px 1fr;gap:12px}
+.howto li:last-child{box-shadow:none}
+.howto li::before{background:var(--soft);color:var(--go-t);width:30px;height:30px;font-size:18px;margin-top:-2px}
+.howto li.ok::before{background:var(--fill);color:#fff}
+.tip{border:0;background:var(--raise);border-radius:16px;padding:12px 14px;font-size:15px;color:var(--ink)}
+.addrow select{appearance:none;-webkit-appearance:none;min-height:52px;border-color:var(--line);border-radius:14px;padding:0 36px 0 14px;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) calc(100% - 19px) 55%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--muted) 50%) calc(100% - 13px) 55%/6px 6px no-repeat,var(--bg)}
+.addrow .go{min-height:52px;background:var(--fill);color:#fff}
+.addrow input.text{min-height:52px}
+.fs-now{background:none;padding:0;border-radius:0}
+.fs-now span{font-size:14px}
+.fs-now b{font-size:17px;word-break:keep-all}
+.fs-list{gap:0;background:var(--raise);border-radius:18px;overflow:hidden}
+.fs-row{border:0;border-radius:0;font-size:16px;min-height:54px;padding:0 16px;background:none}
+.fs-row + .fs-row{box-shadow:0 -1px 0 var(--hair)}
+.fs-row[aria-pressed="true"]{color:var(--go-t)}
+.setg{border-color:var(--hair);padding:16px 0}
+.setg:first-of-type{border-top:0;padding-top:0}
+.switch.row{font-size:16px;min-height:48px;line-height:1.4}
+.ver span{font-size:14px}
+.sub-btn{border:0;min-height:52px;font-size:16px}
+.adi{border-color:var(--hair);min-height:52px}
+.adi .n{font-size:16px}.adi .v{font-size:14px}.adi .v b{font-size:17px}
+
+/* ── 買い物 ── */
+.shop{gap:0}
+.shop .toolbar,.toolbar{align-items:baseline}
+.shop .nokori,.toolbar .pill{background:none;padding:0;font-size:15px;font-weight:400;color:var(--muted)}
+.toolbar .pill b,.shop .pill b{font-family:var(--f-num);font-size:26px;line-height:1;color:var(--ink);margin-right:2px}
+.shop .itsu{font-size:15px;color:var(--muted);line-height:1.5}
+.shop h3{font-size:14px;color:var(--muted);padding:20px 0 2px}
+.si{grid-template-columns:30px minmax(0,1fr) auto;gap:14px;padding:11px 0;min-height:58px;border-color:var(--hair)}
+.si input{width:28px;height:28px;border-radius:50%;border:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--muted) 72%,var(--surface))}
+.si input:checked{background:var(--go);box-shadow:none}
+.si input:checked::after{width:7px;height:13px;border-color:#fff;border-width:0 2.5px 2.5px 0}
+.si .n{font-size:17px;font-weight:700;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.si .n .hin{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.si .n .ryo{font-weight:400;font-size:15px;color:var(--muted)}
+.si .n small{font-size:14px;font-weight:400;line-height:1.5;margin-top:1px}
+.si .n small.zen{display:none}
+.shop.kuwashiku .si .n small.zen{display:block}
+.shop.kuwashiku .si .n small.tsuka{display:none}
+.si.ok .n small,.si.ok .n .ryo{text-decoration:none}
+.shop .ato{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;padding-top:8px}
+.shop .switch{font-size:15px;color:var(--ink);min-height:44px}
+.shop details.more-f p{font-size:14px;color:var(--muted);line-height:1.6;margin:0 0 8px}
+.wp,.wp{border-color:var(--hair);grid-template-columns:minmax(0,1fr) auto!important;gap:0 8px;padding:8px 0 10px;align-items:center}
+.wp .d{font-size:22px;font-weight:700;min-height:44px;display:flex;align-items:center}
+.wp .d small{display:inline;font-size:14px;font-weight:400;margin-left:8px}
+.wp .ls{grid-column:1/-1;grid-row:2}
+.wp .ops{grid-row:1;grid-column:2}
+.wp .linkbtn{font-size:14px;color:var(--muted);padding:0}
+.wp .sl .soe{color:var(--muted);font-weight:400;font-size:14px;line-height:1.5}
+.wp .sl .t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.wp .sl{min-height:44px;padding:9px 0;font-size:16px;font-weight:500;grid-template-columns:18px minmax(0,1fr);gap:6px}
+.wp .sl .k{font-size:14px;color:var(--go-t)}
+.wp .sl.out .t{color:var(--ink)}
+.wp .sl .pill{font-size:12px;padding:2px 8px;background:var(--soft)}
+.pt{border-color:var(--hair);min-height:48px;font-size:16px;padding:8px 0}
+.pt .q{font-size:18px}
+.pt .d{font-size:14px}
+.pt .d.soon{color:var(--go-t)}
+.warn div{background:var(--soft);font-size:15px;border-radius:14px;padding:10px 14px}
+
+/* ── 記録 ── */
+.lg-top{flex-direction:row;gap:8px}
+.lg-top .seg.two{flex:1 1 44%}
+.lg-top .seg.three{flex:1 1 56%}
+#v-log .tiles{background:var(--surface);box-shadow:var(--shadow);border-radius:22px;padding:18px 14px 16px 18px}
+#v-log .tiles[data-k="food"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 0}
+#v-log .tiles[data-k="food"] div:nth-child(3){padding-left:0;box-shadow:none}
+#v-log .tiles b{font-size:30px}
+#v-log .tiles b small{font-size:14px}
+.lgc text,.lgc .tgl,.lgc .vl,.lgc.cal .n{font-size:12px}
+.lgc.cal .k{font-size:19px}
+.lgc .ax{stroke:var(--hair)}
+.lgc.cal .cell rect{fill:var(--raise)}
+.lgc.cal .c-done rect{fill:var(--fill)}
+.lgc.cal .c-miss rect{fill:var(--surface);stroke:color-mix(in srgb,var(--go) 60%,var(--surface));stroke-width:1.5;stroke-dasharray:3 3}
+.lgc.cal .c-plan rect{fill:var(--surface);stroke:color-mix(in srgb,var(--ink) 30%,var(--surface))}
+.lgc.cal .now rect{stroke:var(--go);stroke-width:2.5;stroke-dasharray:none}
+.lgc.cal .c-miss .k{fill:var(--go-t)}
+.lg-legend{font-size:14px;gap:4px 14px}
+.lg-legend .k-miss{border-width:1.5px;border-color:var(--go)}
+.lg-legend .k-thin{background:color-mix(in srgb,var(--m2) 14%,transparent);border-color:var(--m2)}
+.lg-tip{font-size:15px;color:var(--muted)}
+.lg-tip b{color:var(--ink)}
+.lg-tip b{font-size:18px}
+.lg-row{border-color:var(--hair);min-height:60px;gap:12px}
+.lg-row .dt{font-size:16px;min-width:66px}
+.lg-row .nm{font-size:16px;font-weight:700;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.4}
+.lg-row .sub{font-size:14px}
+.lg-row .v{font-size:18px;font-family:var(--f-num)}
+.lg-row .v small{font-size:14px}
+.lg-row .v.over,.lg-row.miss .v{color:var(--go-t)}
+.lg-re{padding:0}
+.lg-re ul{margin:0;padding:0 18px 14px;list-style:none}
+.lg-re li{font-size:15px;line-height:1.55;padding:10px 0;box-shadow:0 -1px 0 var(--hair)}
+.lg-d .lg-m small,.lg-d .lg-v small{font-size:14px}
+.lg-d .lg-v{font-size:17px}
+.kubun{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.kubun i{width:10px;height:10px;border-radius:3px;flex:none}
+
+/* 知らせ：下の札の上に小さく */
+.toast{font-size:15px;border-radius:16px;padding:12px 18px;box-shadow:0 8px 30px rgba(40,0,0,.22)}
+
+/* ── 運動中：離れて見る画面。秒と種目名を大きく、ほかは静かに ── */
+.run{gap:8px}
+.bar{gap:9px}
+.segs{height:6px;gap:1.5px}
+.sg{border-radius:3px}
+.sg.k-go{background:color-mix(in srgb,var(--go) 46%,var(--bg))}
+.sg.k-rest{background:color-mix(in srgb,var(--ink) 20%,var(--bg))}
+.sg.k-prep{background:color-mix(in srgb,var(--go) 22%,var(--bg))}
+.sg.past{opacity:.35}
+.sg.now{box-shadow:none;background:var(--state)}
+.bar .meta{font-size:15px;letter-spacing:0;align-items:baseline}
+.bar .meta .num{font-size:20px;font-weight:600;color:var(--ink)}
+.phase{font-size:17px;letter-spacing:.06em;color:var(--go-t)}
+.run.is-rest .phase{color:var(--muted)}
+.ex{line-height:1.2}
+.ring-bg{stroke-width:9;stroke:color-mix(in srgb,var(--state) 14%,var(--bg))}
+.ring{stroke-width:9}
+.count{letter-spacing:-.01em}
+.count small{font-size:16px;letter-spacing:.04em}
+.next{font-size:17px;color:var(--ink)}
+.next .t{font-family:var(--f-num);font-size:20px;font-weight:600;color:var(--muted)}
+.next i{font-style:normal;color:var(--muted);margin-right:8px}
+.target{color:var(--muted)}
+.run.is-rest:not(.is-recover) .next{visibility:hidden}
+.figbox::before{background:radial-gradient(circle,color-mix(in srgb,var(--state) 11%,transparent) 0%,transparent 68%)}
+.figbox .beat small{font-size:14px;letter-spacing:0}
+.figbox .beat b{font-size:clamp(28px,7.4vw,38px)}
+.ctrl button{border:0;background:var(--surface);box-shadow:var(--shadow);font-weight:700;font-size:16px;min-height:58px;border-radius:20px}
+.ctrl button.main{font-size:19px;letter-spacing:.02em}
+.run.is-rest .ctrl button.main{color:var(--bg)}
+
+/* ── 終わりの画面 ── */
+.run > .done{gap:14px}
+.run > .done h2{font-size:30px;letter-spacing:.02em}
+.sum{gap:0;padding:4px 0}
+.sum div{background:none;border:0;border-radius:0;padding:0 6px}
+.sum div + div{box-shadow:-1px 0 0 var(--hair)}
+.sum b{font-size:36px}
+.sum span{font-size:14px;letter-spacing:0}
+.rpe{gap:10px}
+.rpe button{border:0;background:var(--surface);box-shadow:var(--shadow);font-size:14px;min-height:66px;border-radius:16px}
+.rpe button b{font-size:25px}
+.rpe .opts.two button{min-height:50px;font-size:16px}
+.after{font-size:15px}
+.after.shake{flex-direction:column;gap:4px;width:min(520px,100%)}
+.after.shake .go{width:100%;background:var(--soft);color:var(--go-t);font-size:16px;font-weight:700;letter-spacing:0;border-radius:18px;padding:12px 16px}
+.after.shake .go small{font-size:14px;color:var(--muted)}
+@media (max-width:760px),(orientation:portrait){
+  .ringbox{width:min(60vw,28vh,250px)}
+  .count{font-size:clamp(76px,min(27vw,14vh),124px)}
+  .ex{font-size:clamp(26px,8vw,38px)}
+  .ctrl{gap:8px}
+  .ctrl button{font-size:16px;padding:8px 4px}
+  .ctrl button.main{flex:1.7;font-size:19px}
+}
+@media (max-width:420px){
+  .wp .n{font-size:15px}
+  #v-shop .toolbar .go{flex-basis:100%}
+  .tiles b,.tiles b.p{font-size:25px}
+  #v-log .tiles b{font-size:27px}
+}
+@media (max-width:360px){
+  .hero .hd1{grid-template-columns:minmax(0,1fr) 104px}
+  .nagasa{width:104px;height:104px}
+  .nagasa .nk{font-size:38px}
+  .day .dot{width:36px;height:36px}
+}
+.run > .done > svg{flex:none}
+.rpe .opts:not(.two) button{padding:8px 0;white-space:nowrap}
+.sheet p a{padding:12px 4px;margin:0 -4px}
+
+/* 低い画面（Safari で開いたときなど）：輪を小さくして、動きの絵の場所を空ける */
+@media (orientation:portrait) and (max-height:720px){
+  .figbox{min-height:0}
+  .stage{gap:8px}
+  .info{gap:4px}
+  .ringbox{width:min(48vw,24vh,190px)}
+  .count{font-size:clamp(52px,min(15vw,8.6vh),76px)}
+  .cue{font-size:15px;line-height:1.5}
+  .ctrl button{min-height:52px}
+  .run > .done{gap:9px}
+  .run > .done > svg{width:52px;height:52px}
+}
+/* 横向き：左に動き、右に種目名と輪。下のボタンに重ねない */
+@media (orientation:landscape) and (max-height:480px){
+  .run{gap:4px;grid-template-rows:auto minmax(0,1fr) auto}
+  .run .stage{height:100%;overflow:hidden;grid-template-rows:minmax(0,1fr)}
+  .figbox{min-height:0;height:100%;overflow:hidden}
+  .figbox svg{max-height:100%}
+  .cheer:empty{display:none}
+  .run.is-rest .ex{font-size:28px}
+  .run > .done{gap:8px}
+  .run > .done > svg{width:44px;height:44px}
+  .run > .done h2{font-size:24px}
+  .info{gap:2px}
+  .phase{font-size:15px}
+  .ex{font-size:26px}
+  .ringbox{width:min(24vw,30vh)}
+  .count{font-size:min(9vw,15vh)}
+  .count small{margin-top:0}
+  .cue{font-size:15px;line-height:1.4}
+  .next{font-size:15px}
+  .ctrl button{min-height:46px}
+}
+.run > .done{justify-content:safe center}
+.switch.row span small{display:block;font-size:14px;color:var(--muted);line-height:1.45}
+.switch.row{min-height:56px}
+
+/* 題と種目名は字を詰める（カタカナの間のびと、頭の1字の字下がりを取る） */
+.vhead h1,.ex,.hero .name,.ml .mn,.si .nm,.hero .todayex,.go,.pick .n,.sheet h2,.run > .done h2,.wp .sl .t,.fs-now b,.mrow .n,.figbox .beat b,.run .target,.run .next{font-feature-settings:"palt"}
+.vhead h1{letter-spacing:.03em}
+.ex{letter-spacing:.04em}
+.run.is-rest .ex{letter-spacing:.1em}
+.ways b{word-break:keep-all;overflow-wrap:anywhere}
+.mplan .it .c{word-break:keep-all;overflow-wrap:anywhere}
+.mplan .it .nc{min-width:0;flex:1}
+.mplan .it .nm2{display:block;font-feature-settings:"palt"}
+.shop .ato{padding:2px 0 0}
+.lvrow .nm{font-feature-settings:"palt";font-size:15.5px;letter-spacing:-.01em}
+.lvrow .lvk{padding:2px 6px;margin-right:5px;font-size:13px}
+.lvrow .lvk b{font-size:14px;margin-left:4px}
+@media (max-width:340px){nav.tabs button{font-size:11px;padding-left:0;padding-right:0}.lvrow .nm{font-size:15px}.lvk{font-size:12px}.mrow .n{font-size:15px;letter-spacing:-.02em}.mrow{grid-template-columns:20px 1fr auto;gap:8px}.lvk{padding:3px 7px}}
+@media (max-width:374px){.mplan .it{gap:8px;font-size:15px}.mplan .it .see{font-size:12px;gap:2px}.mplan .it .t{font-size:15px}.mplan .it .nm2{font-size:14px}}
+@media (max-width:340px){.mplan .it .see{font-size:0}.mplan .it .c{font-size:13px;letter-spacing:-.02em;font-feature-settings:"palt"}.lvrow .stepper{gap:0}.lvrow .nm{font-size:12px;letter-spacing:-.03em;font-feature-settings:"palt"}.lvk b{display:none}.lvk{margin-right:3px;padding:3px 5px}.ladder .row{gap:4px}}
+.mrow .t{white-space:nowrap}
 </style>
 
 <main class="scr" id="scr">
 <!-- ── トレーニング ── -->
 <div class="wrap" id="v-train" data-view="train">
-  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT</p><h1>トレーニング</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><p class="d" id="today1"></p></div></header>
+  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT<span class="d" id="today1"></span></p><h1>トレーニング</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
   <div class="grid">
     <div class="col">
       <section class="card hero" id="hero" aria-live="polite"></section>
       <div class="advice" id="advice" hidden></div>
       <section class="card week" id="week" aria-label="週間目標"></section>
-      <div class="stats" id="stats"></div>
       <button type="button" class="card tofood" id="to-food" hidden></button>
     </div>
     <div class="col">
+      <div class="card group">
       <details class="card fold" id="dankai"><summary>段階と負荷<small id="dankai-s"></small></summary>
       <section class="card ladder" id="ladder" aria-label="コア・プログレッション"></section>
       <section class="card ladder" id="levels" aria-label="負荷の段階"></section>
       </details>
       <!-- 週ごとの回数は記録タブにまとめた（2026-11-16 依頼者「使う人目線で使いやすいわかりやすいアプリに」） -->
-      <button type="button" class="card tolog" id="to-log"><span><b>記録とグラフを見る</b><small>運動した日・週ごとの回数・食事のカロリー</small></span><span class="chev" aria-hidden="true"></span></button>
+      <button type="button" class="card tolog" id="to-log"><span><b>記録とグラフを見る</b><small>運動した日と食事のカロリー</small></span><span class="chev" aria-hidden="true"></span></button>
       <details class="card fold" id="menus"><summary>メニュー一覧</summary><div id="menulist"></div></details>
+      </div>
     </div>
   </div>
 </div>
 
 <!-- ── 食事 ── -->
 <div class="wrap" id="v-food" data-view="food" hidden>
-  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT</p><h1>食事</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><p class="d" id="today2"></p></div></header>
+  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT<span class="d" id="today2"></span></p><h1>食事</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
   <div class="grid">
     <div class="col">
       <section class="card ctx" id="ctx"></section>
@@ -769,7 +1277,7 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
 
 <!-- ── 買い物 ── -->
 <div class="wrap" id="v-shop" data-view="shop" hidden>
-  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT</p><h1>買い物</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><p class="d" id="today3"></p></div></header>
+  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT<span class="d" id="today3"></span></p><h1>買い物</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
   <div class="grid">
     <div class="col">
       <section class="card shop" aria-label="買い物リスト">
@@ -781,7 +1289,7 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
         </div>
       </section>
       <section class="card" aria-label="7日間の献立">
-        <div class="toolbar"><p class="label">献立 ─ 7日間（押して設定）</p><span class="pill t-prep" id="wp-count"></span></div>
+        <div class="toolbar"><p class="label">7日間の献立<small>押して変える</small></p><span class="pill t-prep" id="wp-count"></span></div>
         <div class="weekplan" id="weekplan" style="margin-top:8px"></div>
         <div class="toolbar" style="margin-top:14px">
           <button type="button" class="go food" id="b-auto">未設定日を自動作成</button>
@@ -798,20 +1306,20 @@ input.text{font:inherit;color:var(--ink);background:var(--bg);border:1px solid v
 </div>
 <!-- ── 記録 ── -->
 <div class="wrap" id="v-log" data-view="log" hidden>
-  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT</p><h1>記録</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><p class="d" id="today4"></p></div></header>
+  <header class="vhead"><div><p class="brand"><img class="mark" src="data:image/png;base64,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" alt="" width="28" height="28">FIT&amp;EAT<span class="d" id="today4"></span></p><h1>記録</h1></div><div class="vr"><button type="button" class="gear" data-gear aria-label="設定" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
   <div class="grid">
     <div class="col">
       <div class="lg-top">
         <div class="seg two" role="group" aria-label="記録の種類" id="lg-kind"><button type="button" data-k="run">運動</button><button type="button" data-k="food">食事</button></div>
         <div class="seg three" role="group" aria-label="期間" id="lg-span"><button type="button" data-s="w">週</button><button type="button" data-s="m">月</button><button type="button" data-s="q">3か月</button></div>
       </div>
-      <section class="card lg-re" id="lg-re" hidden></section>
       <div class="tiles" id="lg-tiles"></div>
       <section class="card" id="lg-c1"></section>
     </div>
     <div class="col">
       <section class="card" id="lg-c2"></section>
       <section class="card" id="lg-list"></section>
+      <details class="card fold lg-re" id="lg-re" hidden></details>
     </div>
   </div>
 </div>
@@ -1090,32 +1598,43 @@ function 今日の予定(){
 
 /* ════════ トレーニング ════════ */
 const 再生 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const 入替印 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>';
+/* 今日の長さの輪：動く所が濃い赤、準備と伸ばす所が中くらい、休みはすき間。運動中の輪と同じ形で、今日の並びが一目で分かる */
+function 長さの輪(段々, 秒){
+  const r = 57, 周 = 2 * Math.PI * r; let a = 0, s = '';
+  for (const x of 段々){
+    const 長 = 周 * x.秒 / 秒, 種 = 種類(x);
+    if (種 !== 'rest') s += `<circle class="${種 === 'go' ? 'g' : 'p'}" cx="62" cy="62" r="${r}" stroke-dasharray="${Math.max(.8, 長 - 1.5).toFixed(2)} ${周.toFixed(2)}" stroke-dashoffset="${(-a - .75).toFixed(2)}"/>`;
+    a += 長;
+  }
+  return `<div class="nagasa" role="img" aria-label="長さ${Math.round(秒 / 60)}分。濃い所が動く時間"><svg viewBox="0 0 124 124" aria-hidden="true"><circle class="t" cx="62" cy="62" r="${r}"/>${s}</svg><div class="nk"><b>${Math.round(秒 / 60)}</b><small>分</small></div></div>`;
+}
 function ヒーロー(){
   const {t, x, 次, y} = 今日の予定();
   const 済 = !!数字().日ご[t];
   const 記 = 選, m = メ(記), 段々 = 今日の段々(記), 秒 = 合計秒(段々), 型 = やり方(記), 燃 = 燃やす分(t);
-  let pill;
-  if (済) pill = '<span class="pill">完了</span>';
-  else if (x && t !== 今日()) pill = `<span class="pill t-go">前日の分 ${日の名(t)} ${x['記号']}</span>`;
-  else if (x && x['記号'] === 記) pill = `<span class="pill t-go">本日 ${x['始']}</span>`;
-  else if (x) pill = `<span class="pill">本日の予定 ${x['記号']}・${x['始']}</span>`;
-  else if (y && y['記号'] === 記) pill = `<span class="pill">次回 ${日の名(次)} ${y['始']}</span>`;
-  else pill = '<span class="pill">休養日</span>';
+  let いつ;
+  if (済) いつ = '今日の分は完了';
+  else if (x && t !== 今日()) いつ = `前日の分 ${日の名(t)}`;
+  else if (x && x['記号'] === 記) いつ = `今日 <b>${x['始']}</b>`;
+  else if (x) いつ = `今日の予定は ${x['記号']} <b>${x['始']}</b>`;
+  else if (y && y['記号'] === 記) いつ = `次は ${日の名(次)} <b>${y['始']}</b>`;
+  else いつ = '今日は休む日';
+  // 名前は「全身B（引く・肩・脚）」を、記号・名前・鍛える所の3つに分けて見せる
+  const 分け = m['名前'].match(/^(.+?)（(.+)）$/) || [null, m['名前'], m['ひとこと'] || ''], 主名 = 分け[1].endsWith(記) && 分け[1].length > 1 ? 分け[1].slice(0, -1) : 分け[1];
   const h = $('hero');
   h.classList.toggle('off', 済);
   h.innerHTML = `
-    <svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="40"/><circle class="a" cx="50" cy="50" r="40"/></svg>
-    <div class="top">${pill}${x && x['軽い'] ? '<span class="pill t-prep"><abbr title="疲労を抜くため、ボリュームを落とす週。短縮を自動で適用">ディロード週</abbr></span>' : ''}</div>
-    <div class="title"><span class="k">${esc(記)}</span><span class="name">${名(m['名前'])}</span></div>
-    <p class="sub">${esc(m['ひとこと'] || '')}</p>
-    ${型 ? `<p class="way"><span class="pill t-go">今日のやり方：${esc(型)}</span><span>${esc(やり方の説明[型] || '')}</span></p>` : ''}
-    <p class="todayex"><span>今日の種目</span>${[...new Set(段々.filter(s => s.枠 || (種類(s) === 'go' && s.区切り !== '準備' && !/体幹/.test(s.区切り || ''))).map(s => s.名前))].slice(0, 6).map(n => `<b>${名(n)}</b>`).join('')}</p>
+    <p class="when">${いつ}${x && x['軽い'] ? '<span>軽めの週</span>' : ''}</p>
+    <div class="hd1"><div class="title"><span class="kn"><span class="k">${esc(記)}</span><span class="name">${名(主名)}</span></span><span class="part">${名(分け[2])}</span></div>${長さの輪(段々, 秒)}</div>
+    <p class="ways">${型 ? `<b>${esc(やり方の説明[型] || 型).replace(/([てを、])(?=.)/g, '$1<wbr>')}</b>${やり方の説明[型] ? `（${esc(型)}）` : ''}` : '<b>今日の種目</b>'}</p>
+    <p class="todayex">${[...new Set(段々.filter(s => s.枠 || (種類(s) === 'go' && s.区切り !== '準備' && !/体幹/.test(s.区切り || ''))).map(s => s.名前))].slice(0, 6).map(n => `<b>${名(n)}</b>`).join('')}</p>
+    <p class="kazu"><b>${種目数(段々)}</b> 種目・約 <b>${段々のkcal(段々, 記)}</b> kcal</p>
     ${燃.分 ? `<p class="burn"><span class="pill t-go">追加の有酸素 ${燃.分}分</span><span>超えた分の調整。${燃.強さ}（${燃やす強さ[燃.強さ].説明}）・約${Math.round(燃.分 * 分あたり(燃.強さ))} kcal を余分に使う。${済 || !x ? 'この回だけで始められる' : 'トレーニングの最後に入れた'}</span></p>` : ''}
-    <div class="facts"><span><b>${Math.round(秒/60)}<small>分</small></b>時間</span><span><b>${種目数(段々)}</b>種目</span><span><b>${段々のkcal(段々, 記)}<small>kcal</small></b>消費（推定）</span></div>
     <div class="actions">
       <button type="button" class="go${済 ? ' ghost' : ''}" id="b-start">${再生}${済 ? 'もう一度' : 'スタート'}</button>
-      <label class="switch" for="o-short" title="ラウンド数を1つ減らす"><input type="checkbox" id="o-short">短縮（−1ラウンド）</label>
-      ${済 ? '' : '<button type="button" class="linkbtn shuffle" id="b-shuffle">別の種目にする</button>'}
+      <label class="switch" for="o-short"><input type="checkbox" id="o-short">1周減らす</label>
+      ${済 ? '' : '<button type="button" class="linkbtn shuffle" id="b-shuffle">' + 入替印 + '別の種目にする</button>'}
       ${燃.分 && (済 || !x) ? '<button type="button" class="linkbtn" id="b-burn">追加の有酸素だけ始める</button>' : ''}
     </div>${!x && !済 ? '<p class="walk">今日は運動の無い日。30〜60分歩く（1日約8,000歩）と、休みながら脂肪が燃える。筋肉は休んでいる間に育つ</p>' : ''}`;
   const sh = h.querySelector('#o-short'); sh.checked = 設定.短く;
@@ -1138,27 +1657,27 @@ function 今週(){
     const 中 = `<span class="w">${曜[(i + 1) % 7]}</span><span class="dot">${済 ? '✓' : (予 ? esc(予['記号']) : 休 ? '休' : '')}</span><span class="num">${Number(d.slice(8))}</span>`, 組 = `day ${予 ? 'plan' : ''} ${済 ? 'fin' : ''} ${休 ? 'rest' : ''} ${d === t ? 'today' : ''}`;
     cells += 押せる ? `<button type="button" class="${組}" data-d="${d}" aria-pressed="${!!済}" aria-label="${日の名(d)}${済 ? '：完了（押すと外す）' : '：押すと完了にする'}">${中}</button>` : `<div class="${組}">${中}</div>`;
   }
-  const 残り = Math.max(0, 達成ライン - s.今週);
+  const 残り = Math.max(0, 達成ライン - s.今週), 組直 = 新しい組み直し();
   const msg = s.今週 >= 目標 ? '<b>週間目標を達成</b>' :
-    残り === 0 ? `<b>継続ライン到達</b>・目標まで残り${目標 - s.今週}回` :
-    `<abbr title="週${達成ライン}回以上で継続週としてカウント">継続ライン</abbr>まで残り<b>${残り}回</b>`;
+    残り === 0 ? `<b>「続けた週」が1つ増えた</b>・目標まであと${目標 - s.今週}回` :
+    `あと<b>${残り}回</b>で「続けた週」が1つ増える`;
   $('week').innerHTML = `
-    <div class="head"><p class="label">週間目標</p><span class="pill">${日の名(日付(始め)).replace(/（.）/, '')}〜</span></div>
-    <div class="goal"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40" stroke-dasharray="${周.toFixed(1)}" stroke-dashoffset="${(周 * (1 - 割)).toFixed(1)}"/></svg>
-      <div class="v">${s.今週}<small>/${目標}</small></div></div>
+    <div class="head"><p class="label">今週</p><p class="now"><b>${s.今週}</b>/ ${目標}回</p></div>
     <div class="days">${cells}</div>
-    <p class="weekmsg">${msg}</p>`;
+    <p class="weekmsg">${msg}${組直.length ? `<br><button type="button" class="linkbtn" id="w-re">予定を組み直した（${組直.length}件）<span class="chev" aria-hidden="true"></span></button>` : ''}</p>
+    <div class="stats" id="stats"></div>`;
+  const wr = $('w-re'); if (wr) wr.addEventListener('click', () => { 画面('log'); const e = $('lg-re'); e.open = true; e.scrollIntoView({block: 'center'}) });
   $('week').querySelectorAll('button.day').forEach(b => b.addEventListener('click', () => 手で付ける(b.dataset.d)));
   $('stats').innerHTML = `
-    <div class="stat"><span class="label"><abbr title="週${達成ライン}回以上を達成した週の連続数">継続</abbr></span><b>${s.連続}<small>週</small></b></div>
-    <div class="stat"><span class="label">セッション</span><b>${s.回}<small>回</small></b></div>
-    <div class="stat"><span class="label">合計時間</span><b>${s.分 >= 60 ? (s.分 / 60).toFixed(1) + '<small>h</small>' : s.分 + '<small>分</small>'}</b></div>`;
+    <div class="stat"><span class="label">続けた週</span><b>${s.連続}<small>週</small></b></div>
+    <div class="stat"><span class="label">運動した回</span><b>${s.回}<small>回</small></b></div>
+    <div class="stat"><span class="label">合計時間</span><b>${s.分 >= 60 ? (s.分 / 60).toFixed(1) + '<small>時間</small>' : s.分 + '<small>分</small>'}</b></div>`;
 }
 function 体幹(){
   const 段階 = 運動['体幹の段階'], n = 段階.length, 段 = Math.min(設定.段, n);
   let bars = ''; for (let i = 1; i <= n; i++) bars += `<i class="${i < 段 ? 'on' : i === 段 ? 'now' : ''}"></i>`;
   $('ladder').innerHTML = `
-    <div class="row"><p class="label"><abbr title="デッドバグからドラゴンフラッグまでの6段階。3セット完遂で次のレベルへ">コア・プログレッション</abbr></p><span class="pill t-prep">Lv.${段}/${n}</span></div>
+    <div class="row"><p class="label">体幹の段階</p><span class="pill t-prep">Lv.${段}/${n}</span></div>
     <div class="steps">${bars}</div>
     <div class="row"><div><p class="nm">${名(段階[段 - 1]['名前'])}</p><p class="nx">${段 < n ? '次：' + 名(段階[段]['名前']) : 'ゴール'}</p></div>
       <div class="stepper"><button type="button" class="mini" id="b-down" ${段 <= 1 ? 'disabled' : ''} aria-label="レベルを下げる">−</button><button type="button" class="mini" id="b-up" ${段 >= n ? 'disabled' : ''} aria-label="レベルを上げる">＋</button></div></div>`;
@@ -1198,7 +1717,7 @@ function メニュー一覧(){
   for (const k of 順){
     const m = メ(k), 段々 = 今日の段々(k);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mrow'; b.setAttribute('aria-current', String(k === 選));
-    b.innerHTML = `<span class="k">${esc(k)}</span><span><span class="n">${名(m['名前'])}</span><span class="s">${esc(m['ひとこと'] || '')}</span></span><span class="t">${Math.round(合計秒(段々)/60)}分</span>`;
+    b.innerHTML = `<span class="k">${esc(k)}</span><span><span class="n">${名(m['名前'])}</span><span class="s">${esc(m['ひとこと'] || '').replace(/[、。](?!$)/g, '$&<wbr>').replace(/（[^）]*）[。、]?/g, '<wbr><span class="nb">$&</span>')}</span></span><span class="t">${Math.round(合計秒(段々)/60)}分</span>`;
     b.addEventListener('click', () => { 選 = k; 描き直す(); $('scr').scrollTo({top:0, behavior:'smooth'}) });
     list.appendChild(b);
   }
@@ -1211,7 +1730,7 @@ function メニュー一覧(){
     if (s.名前 === '休み') continue;
     const r = document.createElement('div'); r.className = 'it tap'; r.tabIndex = 0; r.setAttribute('role', 'button');
     r.setAttribute('aria-label', `${s.名前}の動きの見本を見る`);
-    r.innerHTML = `<span class="nm2">${名(s.名前)}<span class="c">${esc(s.合図 || '')}</span></span><span class="see">${再生}見本</span><span class="t">${分秒(s.秒)}</span>`;
+    r.innerHTML = `<span class="nc"><span class="nm2">${名(s.名前)}</span><span class="c">${esc(s.合図 || '').replace(/([・、。]|に|を|て)(?=.)/g, '$1<wbr>')}</span></span><span class="see">${再生}見本</span><span class="t">${分秒(s.秒)}</span>`;
     r.addEventListener('click', () => 見本シート(s));
     r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); 見本シート(s) } });
     plan.appendChild(r);
@@ -1226,7 +1745,7 @@ function 助言(){
     el.innerHTML = `<b>段階を上げた</b><span>2回続けて「楽」だったので、使った枠の種目を1段きつくした（「段階と負荷」を開いた中の「負荷の段階」で戻せる）。${設定.段 < 運動['体幹の段階'].length ? 'コアのレベルアップも候補。' : ''}</span>`;
   } else if (近い.length === 2 && 近い.every(e => e['きつさ'] >= 5)){
     el.hidden = false;
-    el.innerHTML = '<b>負荷ダウン推奨</b><span>短縮（−1ラウンド）を使用。継続を優先。</span>';
+    el.innerHTML = '<b>負荷ダウン推奨</b><span>「1周減らす」を入れる。続けることを優先する。</span>';
   } else el.hidden = true;
 }
 
@@ -1801,35 +2320,43 @@ function 食事の状況(){
   const 足 = 追加の計(d), 足々 = 追加(d);
   const 全 = 区分の順.reduce((a, k) => a + 値[k].kcal, 0) + 足.kcal;
   const 済 = 区分の順.filter(k => 値[k].rec).reduce((a, k) => a + 値[k].kcal, 0) + 足.kcal;
+  const 済P = 区分の順.filter(k => 値[k].rec).reduce((a, k) => a + 値[k].P, 0) + 足.P;
   const P = 区分の順.reduce((a, k) => a + 値[k].P, 0) + 足.P, 幅 = Math.max(目.kcal, 全), 差 = 目.kcal - 全;
   const 夕 = 値['夕'], 枠 = 夕食の枠(d), 夕組 = 夕.r && !夕.rec ? 組み(d, '夕', 夕.r) : null;
   const g = 夕.r && !夕.rec ? (夕組 ? (夕組.ご飯 && !夕.r['主食込み'] ? ご飯1パック : 0) : 主食g(夕.r, d, 枠)) : null;
   const 届いた = 保存.get('判定結果', null);
   const rows = 区分の順.map(k => {
     const v = 値[k], cls = v.状態 === '済' ? 'done' : v.状態 === '外' ? 'out' : v.状態 === 'なし' || v.状態 === '抜き' ? 'none' : '';
-    const sub = v.状態 === '抜き' ? '<small>予定に入れない</small>' : v.名 ? `<small><b>${Math.round(v.kcal)}</b> kcal・P <b>${Math.round(v.P)}</b> g${v.状態 === '外' ? '・外食' : v.状態 === '済' ? '・食べた' : v.状態 === '外の予定' ? '・見込み' : ''}</small>` : '<small>献立を選ぶ</small>';
-    return `<div class="ml ${cls}"><span class="label">${区分名[k]}</span>
-      <button type="button" class="mn" data-k="${k}">${v.名 ? 名(v.名) : '未設定'}${sub}</button>
-      <button type="button" class="icon" data-ok="${k}" aria-pressed="${v.状態 === '済'}" aria-label="${区分名[k]}を食べた" title="食べた"${v.r && v.状態 !== '外' ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>${済み印}</button>
-      <button type="button" class="icon" data-out="${k}" aria-pressed="${v.状態 === '外'}" aria-label="${区分名[k]}を外で食べた" title="外で食べた">${外印}</button>
-      ${v.組 && !v.rec ? `<button type="button" class="kb" data-kumi="${k}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10l-3-3M14 11H4l3 3"/></svg>${組みの足し(v.組).名々.length ? '副菜・汁物を替える' : '副菜・汁物を選ぶ'}</button>` : ''}</div>`;
+    const 料理の字 = n => { const a = String(n).split('＋'); return 名(a[0]) + a.slice(1).map(x => `<span class="soe">＋ ${名(x)}</span>`).join('') };
+    const 名札 = `<em>${区分名[k]}</em>`, 外 = v.状態 === '外' || v.状態 === '外の予定';
+    const sub = v.状態 === '抜き' ? `<small>${名札}予定に入れない</small>` : v.名 ? `<small>${名札}<b>${Math.round(v.kcal)}</b> kcal・たんぱく質 <b>${Math.round(v.P)}</b> g</small>` : `<small>${名札}献立を選ぶ</small>`;
+    // 右の丸：献立どおりなら「食べた」、外で食べる予定なら「記録」
+    const 丸 = v.r && !外 ? `<button type="button" class="tabeta" data-ok="${k}" aria-pressed="${v.状態 === '済'}" aria-label="${区分名[k]}を食べた"><i>${済み印}</i>食べた</button>`
+      : 外 ? `<button type="button" class="tabeta" data-out="${k}" aria-pressed="${v.状態 === '外'}" aria-label="${区分名[k]}に外で食べたものを記録"><i>${外印}</i>${v.状態 === '外' ? '記録済み' : '記録'}</button>` : '<span></span>';
+    const 下 = (外 ? '' : `<button type="button" data-out="${k}" aria-label="${区分名[k]}を外で食べた">${外印}外で食べた</button>`)
+      + (v.組 && !v.rec ? `<button type="button" class="kb" data-kumi="${k}">${入替印}${組みの足し(v.組).名々.length ? '副菜・汁物を替える' : '副菜・汁物を選ぶ'}</button>` : '');
+    return `<div class="ml ${cls}"><button type="button" class="mn" data-k="${k}">${sub}${v.名 ? 料理の字(v.名) + (v.状態 === '外の予定' ? '<span class="soe mi">見込みの量で計算</span>' : '') : '未設定'}</button>${丸}${下 ? `<div class="acts">${下}</div>` : ''}</div>`;
   }).join('');
   $('ctx').innerHTML = `
-    <div class="row"><span class="pill ${型.cls ? 't-' + 型.cls : ''}">${型.名}${型.記 ? '・' + 型.記 : ''}</span><span class="muted" style="font-size:13px">目標 ${目.kcal.toLocaleString()} kcal・P ${目.P} g</span></div>
-    <div class="meter${差 < -50 ? ' over' : ''}"><div class="nums"><span><abbr title="記録した食事と、このあと食べる献立の合計。濃い部分が記録済み">エネルギー</abbr>　<b>${Math.round(全).toLocaleString()}</b> / ${目.kcal.toLocaleString()}</span><span>${差 >= 0 ? '残り ' + Math.round(差) : '超過 ' + Math.round(-差)}</span></div>
-      <div class="bar"><i style="width:${(済 / 幅 * 100).toFixed(1)}%"></i><i class="plan" style="width:${((全 - 済) / 幅 * 100).toFixed(1)}%"></i></div></div>
-    <div class="meter"><div class="nums"><span><abbr title="体重×1.9g。減量中に筋肉を落とさない量">たんぱく質</abbr>　<b>${Math.round(P)}</b> / ${目.P} g</span><span>${P >= 目.P ? '目標達成' : '残り ' + Math.round(目.P - P) + ' g'}</span></div>
-      <div class="bar"><i style="width:${Math.min(100, P / 目.P * 100).toFixed(1)}%"></i></div></div>
+    <div class="head"><p class="label">今日の食事</p><span>${型.名}</span></div>
+    <div class="mets">
+      <div class="meter${差 < -50 ? ' over' : ''}"><p class="nm"><span>カロリー</span>${差 >= 0 ? `<span>残り ${Math.round(差).toLocaleString()} kcal</span>` : `<b>${Math.round(-差).toLocaleString()} kcal 多い</b>`}</p>
+        <p class="nums"><b>${Math.round(全).toLocaleString()}</b>/ ${目.kcal.toLocaleString()}</p>
+        <div class="bar"><i style="width:${(済 / 幅 * 100).toFixed(1)}%"></i><i class="plan" style="width:${((全 - 済) / 幅 * 100).toFixed(1)}%"></i></div></div>
+      <div class="meter"><p class="nm"><span>たんぱく質</span><span>${P >= 目.P ? '目標に届く' : `残り ${Math.round(目.P - P)} g`}</span></p>
+        <p class="nums"><b>${Math.round(P)}</b>/ ${目.P}</p>
+        <div class="bar"><i style="width:${Math.min(100, 済P / 目.P * 100).toFixed(1)}%"></i><i class="plan" style="width:${Math.max(0, Math.min(100, P / 目.P * 100) - Math.min(100, 済P / 目.P * 100)).toFixed(1)}%"></i></div></div>
+    </div>
     <div class="meals">${rows}</div>
     ${たんぱく質の助言(d, 全, P, 目)}
     ${調整の欄()}
-    <div class="extras">${足々.map((x, i) => `<div class="ex1"><span class="label">${esc({朝: '朝食', 昼: '昼食', 間食: '間食', 夕: '夕食', 夜: '夜食'}[x.t] || x.t)}</span><span class="n"><span>${名(x.名前)}${x.量 && x.量 !== 1 ? `<i class="q">×${x.量}</i>` : ''}</span><small><b>${x.kcal}</b> kcal・P <b>${x.p}</b> g${x.時 ? '・' + esc(x.時) : ''}</small></span><button type="button" class="icon" data-del="${i}" aria-label="${esc(x.名前)}を消す" title="消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
+    <div class="extras">${足々.map((x, i) => `<div class="ex1"><span class="n"><span>${名(x.名前)}${x.量 && x.量 !== 1 ? `<i class="q">×${x.量}</i>` : ''}</span><small><em>${esc({朝: '朝食', 昼: '昼食', 間食: '間食', 夕: '夕食', 夜: '夜食'}[x.t] || x.t)}</em><b>${x.kcal}</b> kcal・たんぱく質 <b>${x.p}</b> g${x.時 ? '・' + esc(x.時) : ''}</small></span><button type="button" class="icon" data-del="${i}" aria-label="${esc(x.名前)}を消す" title="消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
       ${食の日() !== d && 追加(食の日()).length ? `<p class="hint" style="margin:0">0〜4時に追加した分は ${esc(日の名(食の日()))} の分に入っている（記録タブで見られる）</p>` : ''}
-      <button type="button" class="linkbtn" id="b-extra">＋ 間食・夜食を追加</button></div>
+      <button type="button" class="linkbtn" id="b-extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>間食・夜食を追加</button></div>
     ${作り置きの行(d)}
     ${夕.r && !夕.rec ? `<p class="hint"><span>夕食の目安 <b>${Math.max(0, Math.round(枠))}</b> kcal</span><span>${夕.r['主食込み'] ? '主食込みの献立' : セブンか(夕.r) ? `おにぎり <b>${g / 100}</b> 個` : g ? `ご飯 <b>${g}</b> g（${白米の字(g)}）` : 'ご飯なし'}${!夕.r['主食込み'] && g < (セブンか(夕.r) ? おにぎり数(型.主食) * 100 : 型.主食) ? '・残りに合わせて減らした' : !夕.r['主食込み'] && g > (セブンか(夕.r) ? おにぎり数(型.主食) * 100 : 型.主食) ? '・残りに合わせて増やした' : ''}</span></p>` : ''}
     ${届いた ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="linkbtn" id="b-judged">判定が届いています ─ ${esc((届いた.結果 || {}).title || '')}</button><button type="button" class="more" id="b-judged-x">消す</button></div>` : ''}
-    <button type="button" class="go food" id="b-log">${外印}外で食べたものを記録</button>`;
+    <button type="button" class="go ghost" id="b-log">${外印}外で食べたものを記録</button>`;
   const ctx = $('ctx');
   ctx.querySelectorAll('.mn').forEach(b => b.addEventListener('click', () => 枠シート(b.dataset.k, d)));
   // 段3：副菜・汁物の札を押すと、その料理のシートを組み合わせの所まで送って開く
@@ -2102,11 +2629,12 @@ function 判定の表示(s, w, 誤り){
 function 絞り込み(){
   const f = $('filters');
   f.innerHTML = `
+    <p class="label">料理をさがす</p>
     <div class="seg two" role="group" aria-label="調達">${['自炊', 'セブン'].map(v => `<button type="button" data-c="${v}" aria-pressed="${好み.調達 === v}">${v === 'セブン' ? 'セブン‐イレブン' : '自炊'}</button>`).join('')}</div>
     <div class="seg three" role="group" aria-label="区分">${[['朝', '朝食'], ['昼', '昼食'], ['夕', '夕食']].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${好み.区分 === k}">${n}</button>`).join('')}</div>
     <div class="fl" ${好み.調達 === 'セブン' ? 'hidden' : ''}><p class="label"><span>調理時間</span><span>${時間の段[好み.忙しさ - 1][2]}</span></p>
       <div class="seg" role="group" aria-label="調理時間">${時間の段.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(好み.忙しさ) === v}"><b>${v}</b><span>${t}</span></button>`).join('')}</div></div>
-    <details class="more-f" ${好み.味.length || 好み.傾向.length || 好み.除外 ? 'open' : ''}><summary>詳細条件${好み.味.length + 好み.傾向.length + (好み.除外 ? 1 : 0) ? `<span class="pill t-food">${好み.味.length + 好み.傾向.length + (好み.除外 ? 1 : 0)}</span>` : ''}</summary><div class="filters" style="margin-top:12px">
+    <details class="more-f" ${好み.味.length || 好み.傾向.length || 好み.除外 ? 'open' : ''}><summary>味・食材でしぼる${好み.味.length + 好み.傾向.length + (好み.除外 ? 1 : 0) ? `<span class="pill t-food">${好み.味.length + 好み.傾向.length + (好み.除外 ? 1 : 0)}</span>` : ''}</summary><div class="filters" style="margin-top:12px">
     <div class="fl"><p class="label"><span>ジャンル</span></p><div class="chips" data-g="味">${ジャンル.map(v => `<button type="button" class="chip" aria-pressed="${好み.味.includes(v)}">${v}</button>`).join('')}</div></div>
     <div class="fl"><p class="label"><span>テイスト</span></p><div class="chips" data-g="傾向">${テイスト.map(v => `<button type="button" class="chip" aria-pressed="${好み.傾向.includes(v)}">${v}</button>`).join('')}</div></div>
     <div class="fl"><p class="label"><span>除外食材</span></p><input class="text" id="o-ex" type="text" placeholder="例：えび、キムチ" value="${esc(好み.除外)}"></div></div></details>`;
@@ -2140,7 +2668,7 @@ function 提案(){
   const n = 全部見る ? list.length : Math.min(3, list.length);
   const 条件 = [好み.調達 === 'セブン' ? 'セブン‐イレブン' : 時間の段[好み.忙しさ - 1][1] + '以内', ...好み.味, ...好み.傾向].join('・');
   const 枠 = 区分 === '夕' ? Math.max(0, Math.round(夕食の枠(d))) : null, 決 = 食の決まり(d, 区分);
-  box.innerHTML = `<div class="toolbar"><p class="label">提案 ─ ${d === 今日() ? '' : 日の名(d) + 'の'}${区分名[区分]}${枠 !== null ? `・目安 ${枠} kcal` : ''}</p><span class="pill t-food">${esc(条件)}・${list.length}件</span></div>${d === 今日() ? '' : '<button type="button" class="more" id="b-pick-today" style="align-self:flex-start">本日の提案に戻す</button>'}`
+  box.innerHTML = `<div class="toolbar"><p class="label">${d === 今日() ? '' : 日の名(d) + 'の'}${区分名[区分]}のおすすめ</p><span>${枠 !== null ? `目安 ${枠.toLocaleString()} kcal・` : ''}${list.length}件</span></div>${d === 今日() ? '' : '<button type="button" class="more" id="b-pick-today" style="align-self:flex-start">本日の提案に戻す</button>'}`
     + (決 ? `<p class="tip">${d === 今日() ? '本日' : 日の名(d)}の${区分名[区分]}は「${esc(決 === 'なし' ? '食べない' : 決)}」に設定済み。下から選んで追加すると、献立に替わる</p>` : '')
     + (list.length ? '' : '<p class="empty">該当なし。調理時間を延ばすか条件を解除</p>');
   if (好み.調達 !== 'セブン'){
@@ -2169,8 +2697,8 @@ function 提案(){
     const kc = r['kcal'] + 主食の値(r, g).k, 無 = 足りない(r), 家 = Object.keys(在庫E).length && !セブンか(r) && !無.length;
     const 値 = r['価格'] ? `<span>約<b>${r['価格']}</b>円</span>` : '';
     b.innerHTML = `<span class="n">${名(r['名前'])}</span><span class="chev" aria-hidden="true"></span>
-      <span class="m"><span>P <b class="p">${r['たんぱく質'] + 主食の値(r, g).P}</b>g</span><span><b>${kc}</b>kcal</span>${セブンか(r) ? 値 : `<span><b>${r['分']}</b>分</span>`}${主食}</span>
-      <span class="tags">${定 ? '<span class="pill t-food">スムージー</span>' : `<span class="pill">${esc(r['分類'] || '')}</span>`}${i === 0 ? '<span class="pill t-food">ベスト</span>' : ''}${今の === r.id ? '<span class="pill t-go">献立済み</span>' : ''}${家 ? '<span class="pill t-go">家の材料で作れる</span>' : ''}<span class="pill">${esc(r['味'])}</span><span class="pill">${esc(r['傾向'])}</span>${セブンか(r) ? '<span class="pill t-go">セブン‐イレブン</span>' : ''}${r['作り置き'] ? '<span class="pill t-prep">作り置き</span>' : ''}${r['主食込み'] ? '<span class="pill">主食込み</span>' : ''}</span>`;
+      <span class="m"><span><b>${kc}</b> kcal</span><span>たんぱく質 <b class="p">${r['たんぱく質'] + 主食の値(r, g).P}</b> g</span>${セブンか(r) ? 値 : `<span><b>${r['分']}</b>分</span>`}${主食}</span>
+      <span class="tags">${i === 0 ? '<span class="pill t-go">おすすめ</span>' : ''}${今の === r.id ? '<span class="pill t-go">献立に入っている</span>' : ''}<span>${[家 ? '家の材料で作れる' : '', 定 ? 'スムージー' : r['分類'], セブンか(r) ? 'セブン‐イレブン' : '', r['味'], r['傾向'], r['作り置き'] && r['分類'] !== '作り置き' ? '作り置き' : '', r['主食込み'] ? 'ご飯・麺込み' : ''].filter(Boolean).map(esc).join('・')}</span></span>`;
     b.addEventListener('click', () => シート(r, 区分, d));
     box.appendChild(b);
   });
@@ -2195,7 +2723,7 @@ function 提案(){
       det.innerHTML = `<summary>あと1つ買えば作れる（${惜しい.length}件）</summary>`;
       惜しい.forEach(r => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
-        b.innerHTML = `<span class="n">${名(r['名前'])}</span><span class="chev" aria-hidden="true"></span><span class="tags"><span class="pill">足りない：${esc(足りない(r)[0][0])}</span></span>`;
+        b.innerHTML = `<span class="n">${名(r['名前'])}</span><span class="chev" aria-hidden="true"></span><span class="tags">足りない物：${esc(足りない(r)[0][0])}</span>`;
         b.addEventListener('click', () => シート(r, 区分, d));
         det.appendChild(b);
       });
@@ -2228,7 +2756,7 @@ function 組みの欄(r, 組, d, 区分){
   const 候補 = 種 => レシピ.filter(x => x['区分'] === 種).map(x => ({x, ok: 作れる(x), 薦: x.id === r['おすすめ副菜']}))
     .sort((a, b) => (b.薦 - a.薦) || (b.ok - a.ok));
   const 列 = 種 => `<div class="kg"><p>${種}<small>${組[種] && R食(組[種]) ? `${R食(組[種])['kcal']}kcal・たんぱく質${R食(組[種])['たんぱく質']}g` : 'なし'}</small></p><div class="kcs">${札(種, '', 'なし')}${候補(種).map(c => 札(種, c.x.id, 名(c.x['名前']), `${c.x['kcal']}kcal${c.薦 ? '・おすすめ' : ''}${c.ok ? '' : '・家に無い'}`, !c.ok)).join('')}</div></div>`;
-  return `<section class="kumi"><p class="label">組み合わせ（押して選ぶ）</p>
+  return `<section class="kumi"><p class="label">組み合わせ<small>押して選ぶ</small></p>
     ${r['主食込み'] ? '' : `<div class="kg"><p>ご飯</p><div class="kcs">${札('ご飯', 'true', 'あり')}${札('ご飯', 'false', 'なし')}</div></div>`}
     ${列('副菜')}${列('汁物')}
     ${['副菜', '汁物'].filter(t => 組[t] && R食(組[t])).map(t => { const x = R食(組[t]); return `<details class="kumi-how"><summary>${t}：${名(x['名前'])}の材料と作り方</summary><div class="ing">${x['材料'].map(m => `<div><span>${esc(m[0])}</span><span>${量(m[1], m[2]) || 分量の字(m)}</span></div>`).join('')}</div><ol class="howto">${x['作り方'].map(st => `<li>${ご飯の字を足す(st)}</li>`).join('')}</ol></details>` }).join('')}
@@ -2252,7 +2780,8 @@ function シート(r, 区分, d, 下書き){
   p.innerHTML = `
     <span class="grab" aria-hidden="true"></span>
     <div class="hd"><div><p class="label">${区分名[区分] || 区分名[r['区分']]}・${esc(r['味'])}・${esc(r['傾向'])}</p><h2 id="sh-title">${名(r['名前'])}</h2></div><button type="button" class="x" id="sh-x" aria-label="閉じる"></button></div>
-    <div class="tiles"><div><b class="p">${r['たんぱく質'] + 足.P + 主P}g</b><span>たんぱく質${組 && (足.k || 主K) ? '（組み合わせの合計）' : 主食行 ? '（主食込み）' : ''}</span></div><div><b>${r['kcal'] + 足.k + 主K}</b><span>kcal${組 && (足.k || 主K) ? '（合計）' : ''}</span></div>${セブンか(r) ? `<div><b>${r['価格'] ? '約' + r['価格'] + '円' : '─'}</b><span>価格（目安）</span></div>` : `<div><b>${r['分']}分</b><span>調理時間</span></div>`}<div><span class="effort" aria-label="手間 ${r['忙しさ']}/5">${[1,2,3,4,5].map(i => `<i class="${i <= r['忙しさ'] ? 'on' : ''}"></i>`).join('')}</span><span>手間 ${r['忙しさ']}/5</span></div></div>
+    <div class="tiles"><div><b class="p">${r['たんぱく質'] + 足.P + 主P}g</b><span>たんぱく質</span></div><div><b>${r['kcal'] + 足.k + 主K}</b><span>kcal</span></div>${セブンか(r) ? `<div><b>${r['価格'] ? '約' + r['価格'] + '円' : '─'}</b><span>価格（目安）</span></div>` : `<div><b>${r['分']}分</b><span>調理時間</span></div>`}<div><span class="effort" aria-label="手間 ${r['忙しさ']}/5">${[1,2,3,4,5].map(i => `<i class="${i <= r['忙しさ'] ? 'on' : ''}"></i>`).join('')}</span><span>手間 ${r['忙しさ']}/5</span></div></div>
+    ${(組 && (足.k || 主K)) || 主食行 ? '<p class="goukei">ご飯や副菜まで入れた合計</p>' : ''}
     ${組の仲間(r).length > 1 ? `<section class="erabi"><p class="label">${esc(r['選び']['枠'])}を選ぶ</p><div class="seg two" role="group" aria-label="${esc(r['選び']['枠'])}">${組の仲間(r).map(x => `<button type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === r.id}"><b>${esc(x['選び']['名'])}</b><span>P ${x['たんぱく質']}g・${x['kcal']}kcal${在庫あり() && !足りない(x).length ? '' : 在庫あり() ? '・家に無い' : ''}</span></button>`).join('')}</div></section>` : ''}
     ${組 ? 組みの欄(r, 組, d, 区分) : ''}
     ${夕の超え > 10 ? `<p class="tip">夕食の目安より約${夕の超え}kcal多い。${日の型(d).記 ? '運動の日なので、ご飯150gはそのまま食べてよい（運動のあとの回復のため）' : 'ご飯か副菜を外すと、目安に収まる'}</p>` : ''}
@@ -2422,7 +2951,7 @@ function 家の食材(){
         <span class="d ${日 !== null && 日 <= 2 ? 'soon' : ''}">${日 === null ? '' : 日 <= 0 ? '今日まで' : 'あと' + 日 + '日'}</span>
         <div class="ed" hidden><input class="text" type="number" inputmode="decimal" min="0" step="any" value="${v ? v[0] : ''}" aria-label="${esc(n)}の量"><span class="muted">${esc((v && v[1]) || '')}</span><button type="button" class="linkbtn" data-save>決定</button></div></div>`;
     }).join('') || '<p class="empty">まだ数えた食材が無い。買い物リストで「済み」にすると入る</p>'}</div>
-    ${未.length ? `<p class="muted" style="font-size:12px;margin-top:8px">量が未確認（あるものとして献立に使う）：${未.map(esc).join('、')}</p>` : ''}
+    ${未.length ? `<details class="more-f"><summary>量が分からない食材 ${未.length}品</summary><p>家にあるものとして献立に使っています</p><p>${未.map(esc).join('、')}</p></details>` : ''}
     <details class="more-f" style="margin-top:10px"><summary>食材を足す・量を直す</summary><div class="addrow" style="margin-top:10px">
       <select id="pt-n" aria-label="食材">${Object.keys(食材E).sort().map(n => `<option>${esc(n)}</option>`).join('')}</select>
       <input class="text" id="pt-q" type="number" inputmode="decimal" min="0" step="any" placeholder="いまある量" style="flex:1 1 90px">
@@ -2478,6 +3007,23 @@ function 入れ替え(d){
   const 次 = 候補('夕', d, 使用).find(r => r.id !== 今);
   if (次){ 献立に入れる(d, '夕', 次.id); 全体() }
 }
+/* 品の名前と量を分ける：「しらす（冷凍の袋 約50g）」→ しらす ＋ 冷凍の袋 約50g */
+function 品の字(品){
+  let 主 = 品, 量_ = '';
+  const 空 = 品.match(/^(.+?)[ 　]+([^ 　（）]*\d[^ 　（）]*)$/);
+  if (空) [主, 量_] = [空[1], 空[2]];
+  else if (品.endsWith('）')){
+    let 深 = 0, j = 品.length; while (j-- > 0){ if (品[j] === '）') 深++; else if (品[j] === '（' && --深 === 0) break }
+    const 中 = 品.slice(j + 1, -1); if (j > 0 && /\d|袋|パック|個|本|束/.test(中)) [主, 量_] = [品.slice(0, j), 中];
+  }
+  return `<span class="hin"><span>${名(主)}</span>${量_ ? `<span class="ryo">${esc(量_)}</span>` : ''}</span>`;
+}
+/* 使いみち：ふだんは料理の名前だけ。「使う量と残りも見る」で全部 */
+function 使いみち(メモ){
+  if (!メモ) return '';
+  const 短 = メモ.replace(/^献立：/, '').split('。')[0];
+  return `<small class="tsuka">${名(短)}</small><small class="zen">${esc(メモ.replace(/^献立：/, ''))}</small>`;
+}
 function 買い物(){
   const k = 献立(), wp = $('weekplan');
   const E連携 = Object.keys(献立E).length > 0;
@@ -2490,11 +3036,11 @@ function 買い物(){
     const 行 = 区分の順.map(z => {
       const v = 食の値(d, z), cls = v.状態 === '抜き' ? 'skip' : v.状態 === '外の予定' || v.状態 === '外' ? 'out' : v.名 ? '' : 'none';
       const 印 = E連携 && v.状態 === '予定' && 指定か(d, z) ? '<span class="pill t-food">指定</span>' : v.状態 === '済' ? '<span class="pill t-go">食べた</span>' : '';
-      return `<button type="button" class="sl ${cls}" data-d="${d}" data-z="${z}" aria-label="${日の名(d)}の${区分名[z]}を設定"><span class="k">${区分名[z].slice(0, 1)}</span><span class="t">${v.名 ? 名(v.名) : '未設定'}${印}</span></button>`;
+      return `<button type="button" class="sl ${cls}" data-d="${d}" data-z="${z}" aria-label="${日の名(d)}の${区分名[z]}を設定"><span class="k">${区分名[z].slice(0, 1)}</span><span class="t">${v.名 ? '<span>' + 名(String(v.名).split('＋')[0]) + '</span>' + String(v.名).split('＋').slice(1).map(x => `<span class="soe">＋ ${名(x)}</span>`).join('') : '未設定'}${印}</span></button>`;
     }).join('');
     return `<div class="wp"><div class="d">${Number(d.slice(5,7))}/${Number(d.slice(8))}<small>${d === 今日() ? '本日' : 曜[new Date(d + 'T00:00').getDay()] + '曜'}${型.記 ? '・' + 型.記 : ''}</small></div>
       <div class="ls">${行}</div>
-      <div class="ops">${r ? `<button type="button" class="icon" data-swap="${d}" aria-label="夕食を入れ替え" title="夕食を入れ替え"><svg viewBox="0 0 24 24"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></button>` : 決 ? '' : `<button type="button" class="icon" data-swap="${d}" aria-label="夕食を自動で設定" title="夕食を自動で設定"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`}</div></div>`;
+      <div class="ops">${r ? `<button type="button" class="linkbtn" data-swap="${d}" aria-label="夕食を入れ替え" title="夕食を入れ替え">${入替印}夕食を替える</button>` : 決 ? '' : `<button type="button" class="linkbtn" data-swap="${d}" aria-label="夕食を自動で設定" title="夕食を自動で設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>夕食を決める</button>`}</div></div>`;
   }).join('');
   $('wp-count').textContent = `${数}/7`;
   wp.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', () => 入れ替え(b.dataset.swap)));
@@ -2510,13 +3056,17 @@ function 買い物(){
       (群[場] = 群[場] || []).push([名前, 品, メモ, 材]);
     }
     const 全 = 買い物E['もの'].length, 残 = 買い物E['もの'].filter(([n]) => !済[n]).length;
-    $('shop-left').textContent = `残り ${残}/${全}`;
+    $('shop-left').innerHTML = `残り <b>${残}</b>/ ${全}`;
     $('o-pantry').closest('label').hidden = true;
-    let html = `<p class="muted" style="font-size:13px;padding-top:6px;word-break:keep-all;overflow-wrap:anywhere">次の買い物 ${日の名(買い物E['日'])}・リマインダー「買い物」と同じ内容。売っている単位（パック）で書いてあり、済みにするとその量を在庫に足す。量が違えば「家にある食材」で直す${待ち ? '<br><span style="color:var(--food)">献立の変更を反映中（Mac で1〜2分）</span>' : ''}</p>`;
+    let html = `<div class="ato"><p class="itsu">${買い物E['日'] === 今日() ? '今日' : 日の名(買い物E['日'])}の買い物${待ち ? '・献立の変更を反映中（1〜2分）' : ''}</p>
+      <label class="switch ryou" for="o-kuwashiku"><input type="checkbox" id="o-kuwashiku"${保存.get('買い物くわしく', false) ? ' checked' : ''}>使う量と残りも見る</label></div>`;
     for (const [場, 行] of Object.entries(群)){
-      html += `<h3>${esc(場)}</h3>` + 行.map(([名前, 品, メモ, 材]) => `<label class="si ${済[名前] ? 'ok' : ''}"><input type="checkbox" data-key="${esc(名前)}" data-zai="${esc(材 || '')}" ${済[名前] ? 'checked' : ''}><span class="n">${esc(品)}<small>${esc(メモ)}</small></span><span class="q"></span></label>`).join('');
+      html += `<h3>${esc(場)}</h3>` + 行.map(([名前, 品, メモ, 材]) => `<label class="si ${済[名前] ? 'ok' : ''}"><input type="checkbox" data-key="${esc(名前)}" data-zai="${esc(材 || '')}" ${済[名前] ? 'checked' : ''}><span class="n">${品の字(品)}${使いみち(メモ)}</span></label>`).join('');
     }
+    html += `<details class="more-f"><summary>このリストについて</summary><p>リマインダー「買い物」と同じ内容。売っている単位（パック）で書いてあり、済みにするとその量を在庫に足す。量が違えば「家にある食材」で直す。</p></details>`;
     $('shoplist').innerHTML = html;
+    const くわしく = () => $('shoplist').closest('.shop').classList.toggle('kuwashiku', $('o-kuwashiku').checked); くわしく();
+    $('o-kuwashiku').addEventListener('change', e => { 保存.set('買い物くわしく', e.target.checked); くわしく() });
     $('shoplist').querySelectorAll('input[data-key]').forEach(c => c.addEventListener('change', () => {
       const s = 保存.get('買い物済', {}); if (c.checked) s[c.dataset.key] = true; else delete s[c.dataset.key]; 保存.set('買い物済', s);
       // 買った品は Mac に送り、在庫に量を足す（リマインダーも済みになる）
@@ -2544,7 +3094,7 @@ function 買い物(){
   $('o-pantry').checked = 調味料も;
   const 品々 = Object.entries(合).filter(([, v]) => 調味料も || v.場 !== '調味料');
   const 残 = 品々.filter(([key]) => !済[key]).length;
-  $('shop-left').textContent = 品々.length ? `残り ${残}/${品々.length}` : '0品';
+  $('shop-left').innerHTML = 品々.length ? `残り <b>${残}</b>/ ${品々.length}` : '0品';
   if (!品々.length){ $('shoplist').innerHTML = '<p class="empty">献立が未設定。「未設定日を自動作成」で開始</p>'; return }
   let html = '';
   for (const 場 of 売り場の順){
@@ -2599,7 +3149,7 @@ function 負荷の段階(){
   const 段 = 運動['段階'], box = $('levels'); if (!box) return;
   box.hidden = !段; if (!段) return;
   box.innerHTML = `<div class="row"><p class="label"><abbr title="運動のあとのきつさが2回続けて「楽」なら自動で1段上がる。「限界」なら1段下がる。±でも変えられる">負荷の段階</abbr></p><span class="pill t-prep">自動で上がる</span></div>`
-    + Object.entries(段).map(([枠, L]) => { const lv = 段階の今(枠), n = L.length; return `<div class="row lvrow"><div><p class="nm"><span class="lvk">${esc(枠)}</span>${名(L[lv - 1]['名前'])}</p><p class="nx">Lv.${lv}/${n}　${lv < n ? '次：' + 名(L[lv]['名前']) : 'ゴール'}</p></div>
+    + Object.entries(段).map(([枠, L]) => { const lv = 段階の今(枠), n = L.length; return `<div class="row lvrow"><div><p class="nm"><span class="lvk">${esc(枠)}<b>${lv}/${n}</b></span>${名(L[lv - 1]['名前'])}</p><p class="nx">${lv < n ? '次：' + 名(L[lv]['名前']) : 'ゴール'}</p></div>
       <div class="stepper"><button type="button" class="mini" data-k="${esc(枠)}" data-d="-1" ${lv <= 1 ? 'disabled' : ''} aria-label="${esc(枠)}の段階を下げる">−</button><button type="button" class="mini" data-k="${esc(枠)}" data-d="1" ${lv >= n ? 'disabled' : ''} aria-label="${esc(枠)}の段階を上げる">＋</button></div></div>` }).join('');
   box.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => {
     const a = 保存.get('段階', {}); a[b.dataset.k] = 段階の今(b.dataset.k) + +b.dataset.d; 保存.set('段階', a);
@@ -3185,7 +3735,7 @@ function 段を見せる(手で){
   $('r-target').innerHTML = 休み ? (次 ? `次：${名(次.名前)}` : '') : 回復 ? '足踏みしながら呼吸を整える' : 回 ? `目標 ${esc(回[0])}` : '';
   $('r-cue').textContent = s.合図 || '';
   $('r-cheer').textContent = '';
-  $('r-next').innerHTML = 次 ? `次 → ${次.名前 === '休み' || 回復か(次) ? 'レスト' : 名(次.名前)}<wbr>　${分秒(次.秒)}` : '次 → フィニッシュ';
+  $('r-next').innerHTML = 次 ? `<i>次</i>${次.名前 === '休み' || 回復か(次) ? 'レスト' : 名(次.名前)}<wbr>　<span class="t">${分秒(次.秒)}</span>` : '<i>次</i>フィニッシュ';
   $('r-pos').textContent = `${R.i + 1} / ${R.段々.length}`;
   $('r-round').textContent = 何種目目();
   $('b-plus').hidden = !休み;
@@ -3218,7 +3768,7 @@ function 一時停止(切り替え){
 function 紙吹雪(){
   if (動かない.matches) return;
   const box = $('confetti'); box.innerHTML = '';
-  const 色 = ['var(--go)', 'var(--rest)', 'var(--prep)', 'var(--food)'];
+  const 色 = ['var(--go)', 'var(--m1)', 'var(--m3)', 'var(--m2)'];
   for (let i = 0; i < 36; i++){
     const e = document.createElement('i');
     e.style.left = Math.random() * 100 + 'vw'; e.style.background = 色[i % 4];
@@ -3257,14 +3807,14 @@ function 終わる(){
     <svg class="check" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40"/><path d="M32 52 L45 64 L69 38"/></svg>
     <h2>${見出し}</h2>
     <p class="cue">${一言}</p>
-    <div class="sum"><div><b class="num">${分秒(全秒)}</b><span>時間</span></div><div><b class="num">${kcal(記, 秒) + 燃kcal}</b><span>消費 kcal（推定）</span></div><div><b class="num">${s.今週}/${目標}</b><span>今週</span></div></div>
+    <div class="sum"><div><b class="num">${分秒(全秒)}</b><span>時間</span></div><div><b class="num">${kcal(記, 秒) + 燃kcal}</b><span>kcal（推定）</span></div><div><b class="num">${s.今週}/${目標}</b><span>今週</span></div></div>
     ${燃秒 >= 30 && !R.燃だけ ? `<p class="cue" style="font-size:14px">うち追加の有酸素 ${分秒(燃秒)}（超えた分のうち約${余分} kcal）</p>` : ''}
-    ${R食('s11') ? `<div class="after shake"><button type="button" class="go food" id="d-shake">トレ後のプロテインスムージーを追加<small>${R食('s11')['kcal']} kcal・P ${R食('s11')['たんぱく質']} g</small></button><button type="button" class="linkbtn" id="d-shake-how">作り方</button></div>` : ''}
+    ${R食('s11') ? `<div class="after shake"><button type="button" class="go food" id="d-shake">トレ後のプロテインスムージーを追加<small>${R食('s11')['kcal']} kcal・P ${R食('s11')['たんぱく質']} g</small></button><button type="button" class="linkbtn" id="d-shake-how">スムージーの作り方</button></div>` : ''}
     ${記録した && (t !== 今日() || new Date().getHours() < 夜更け) ? `<div class="rpe" id="d-day"><p class="label">記録する日</p><div class="opts two">
       ${[日付(足す日(new Date(), -1)), 今日()].map(d => `<button type="button" data-d="${d}" aria-pressed="${d === t}">${日の名(d)}</button>`).join('')}
     </div></div>` : ''}
-    ${記録した ? `<div class="rpe"><p class="label"><abbr title="主観的運動強度。次回の負荷調整に使用">RPE</abbr> ─ 今日の強度</p><div class="opts">
-      ${[['1','楽'],['2','やや楽'],['3','適正'],['4','きつい'],['5','限界']].map(([n, t]) => `<button type="button" data-v="${n}" aria-pressed="false"><b>${n}</b>${t}</button>`).join('')}
+    ${記録した ? `<div class="rpe"><p class="label">今日のきつさ<small>次の強さに使う</small></p><div class="opts">
+      ${[['1','楽'],['2','やや楽'],['3','ちょうど'],['4','きつい'],['5','限界']].map(([n, t]) => `<button type="button" data-v="${n}" aria-pressed="false"><b>${n}</b>${t}</button>`).join('')}
     </div><p class="muted" id="d-rpe" style="font-size:13px;min-height:1.4em"></p></div>` : ''}
     ${運動['終わったら'] ? `<div class="after"><span>リカバリー：${esc(運動['終わったら'])}</span><button type="button" class="linkbtn" id="d-food">食事を見る</button></div>` : ''}`;
   $('r-done').querySelectorAll('#d-day button').forEach(b => b.addEventListener('click', () => {
@@ -3409,7 +3959,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '39（12/28 07:44）', 版の記号 = '77bc1f93';
+const 版の名 = '40（12/28 08:58）', 版の記号 = '4984228a';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -3417,7 +3967,7 @@ function 画面の色の欄(){
 }
 function 設定シート(){
   const p = $('panel');
-  const 切替 = (id, k, 名) => `<label class="switch row" for="${id}"><span>${名}</span><input type="checkbox" id="${id}" data-k="${k}"${設定[k] ? ' checked' : ''}></label>`;
+  const 切替 = (id, k, 名) => `<label class="switch row" for="${id}"><span>${名.replace(/（(.*)）$/, '<small>$1</small>')}</span><input type="checkbox" id="${id}" data-k="${k}"${設定[k] ? ' checked' : ''}></label>`;
   p.innerHTML = `
     <span class="grab" aria-hidden="true"></span>
     <div class="hd"><div><p class="label">FIT&amp;EAT</p><h2 id="sh-title">設定</h2></div><button type="button" class="x" id="sh-x" aria-label="閉じる"></button></div>
@@ -3454,7 +4004,7 @@ async function 新しい版を見る(){
    レシピには脂質・炭水化物の値が無いので、P・F・C は日を押したときに、記録した食事の分だけ出す
    運動：暦（済み・抜けた・予定・休み）と、週ごとの回数の棒（目標の線つき） */
 const 区分4 = ['朝', '昼', '間食', '夕'], 区分色 = {朝: 'var(--m1)', 昼: 'var(--m2)', 間食: 'var(--m3)', 夕: 'var(--m4)'};
-const きつさ名 = {1: '楽', 2: 'やや楽', 3: '適正', 4: 'きつい', 5: '限界'};
+const きつさ名 = {1: '楽', 2: 'やや楽', 3: 'ちょうど', 4: 'きつい', 5: '限界'};
 let 組み直しE = [];
 const 記録の見方 = {種: 保存.get('記録の種', 'run'), 期: 保存.get('記録の期', 'w')};
 const 日の並び = n => { const a = []; for (let i = n - 1; i >= 0; i--) a.push(日付(足す日(new Date(), -i))); return a };
@@ -3517,16 +4067,15 @@ function 休みのあとの段階(){
   if (下げた){ 保存.set('段階', 段); 保存.set('段階の連続', {}); setTimeout(() => 知らせ(`${空き}日あいたので、負荷の段階を1段下げた`), 1200) }
 }
 /* EDIT FLOW が組み直した予定（予定.json の 組み直し：[{日, 種, 文}]）。新しいものは一度だけ知らせる */
-function 組み直しを知らせる(){
-  const 見た = 保存.get('見た組み直し', []), 新 = 組み直しE.filter(x => x && x['文'] && !見た.includes(x['日'] + x['文']));
-  if (!新.length) return;
-  知らせ(`予定を組み直した：${新[0]['文']}${新.length > 1 ? `（ほか${新.length - 1}件は記録タブ）` : ''}`);
-  保存.set('見た組み直し', [...見た, ...新.map(x => x['日'] + x['文'])].slice(-100));
+const 新しい組み直し = () => { const 見た = 保存.get('見た組み直し', []); return 組み直しE.filter(x => x && x['文'] && !見た.includes(x['日'] + x['文'])) };
+function 組み直しを見た(){
+  const 新 = 新しい組み直し(); if (!新.length) return;
+  保存.set('見た組み直し', [...保存.get('見た組み直し', []), ...新.map(x => x['日'] + x['文'])].slice(-100)); 今週();
 }
 function 組み直しの欄(){
   const 古 = 日付(足す日(new Date(), -3)), a = 組み直しE.filter(x => x && (x['日'] || '') >= 古), el = $('lg-re');
   el.hidden = !a.length; if (!a.length) return;
-  el.innerHTML = `<p class="label">組み直した予定</p><ul>${a.map(x => `<li>${x['種'] ? `<b>${esc(x['種'])}</b>　` : ''}${esc(x['文'])}</li>`).join('')}</ul>`;
+  el.innerHTML = `<summary>予定の組み直し<small>${a.length}件</small></summary><ul>${a.map(x => `<li>${x['種'] && x['種'] !== '運動' ? `<b>${esc(x['種'])}</b>　` : ''}${esc(x['文'])}</li>`).join('')}</ul>`;
 }
 
 /* 縦の棒グラフ。項目：[{名, 段:[{v, 色, 薄}], 目, tip, d}]。opt：{最大, 目盛り, 線, 線の名, H} */
@@ -3545,7 +4094,7 @@ function 縦棒(項目, opt){
       const top = y(acc + g.v), bot = y(acc) - (j ? 2 : 0), h = Math.max(.8, bot - top);
       // 記録の無い食事は薄い塗り＋同じ色の縁（暗い地で色が濁って見分けにくいので、縁で色を残す）。縁は内側に収める
       const 縁 = g.薄 && bw >= 6 && h >= 3 ? .75 : 0;
-      s += `<rect x="${(x + 縁).toFixed(1)}" y="${(top + 縁).toFixed(1)}" width="${(bw - 縁 * 2).toFixed(1)}" height="${Math.max(.8, h - 縁 * 2).toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}" fill="${g.色}"${g.薄 ? ` fill-opacity=".4"${縁 ? ` stroke="${g.色}" stroke-width="1.5"` : ''}` : ''}/>`;
+      s += `<rect x="${(x + 縁).toFixed(1)}" y="${(top + 縁).toFixed(1)}" width="${(bw - 縁 * 2).toFixed(1)}" height="${Math.max(.8, h - 縁 * 2).toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}" fill="${g.色}"${g.薄 ? ` fill-opacity=".14"${縁 ? ` stroke="${g.色}" stroke-width="1.5"` : ''}` : ''}/>`;
       acc += g.v; j++;
     }
     if (it.目) s += `<line class="tg" x1="${(x - 3).toFixed(1)}" x2="${(x + bw + 3).toFixed(1)}" y1="${y(it.目).toFixed(1)}" y2="${y(it.目).toFixed(1)}"/>`;
@@ -3571,13 +4120,14 @@ function 記録画面(){
   const 見 = 記録の見方;
   $('lg-kind').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === 見.種)));
   $('lg-span').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === 見.期)));
-  組み直しの欄();
+  組み直しの欄(); 組み直しを見た(); $('lg-tiles').dataset.k = 見.種;
   if (見.種 === 'run') 運動の記録画面(); else 食事の記録画面();
 }
 $('to-log').addEventListener('click', () => { 記録の見方.種 = 'run'; 画面('log') });
 $('lg-kind').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 記録の見方.種 = b.dataset.k; 保存.set('記録の種', b.dataset.k); 記録画面() }));
 $('lg-span').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { 記録の見方.期 = b.dataset.s; 保存.set('記録の期', b.dataset.s); 記録画面() }));
 
+const 短名 = k => 名(String((メ(k) || {})['名前'] || k).split('（')[0]);
 function 運動の記録画面(){
   const 期 = 記録の見方.期, 週数 = {w: 2, m: 5, q: 13}[期];
   const t = 今日(), 運日 = 運動の日(), 日ご = 日ごと(), 控 = 保存.get('運動の予定の控え', {}), 全 = 記録();
@@ -3591,7 +4141,7 @@ function 運動の記録画面(){
     [回.length + '<small>回</small>', '運動した回'],
     [分 >= 60 ? (分 / 60).toFixed(1) + '<small>時間</small>' : 分 + '<small>分</small>', '合計時間'],
     [(回.length / 週数).toFixed(1) + `<small>/${目標}</small>`, '週の平均'],
-    [抜.length + '<small>回</small>', '抜けた予定']]);
+    [抜.length + '<small>回</small>', '抜けた日']]);
   // 暦：月〜日の7列。済み＝赤（長くやった日ほど濃い）、抜けた＝赤の点線、予定＝細い枠、休み＝無地
   const W = 340, 頭 = 16, gap = 4, cw = (W - gap * 6) / 7, ch = 週数 <= 2 ? 50 : 週数 <= 5 ? 44 : 22, H = 頭 + 週数 * (ch + gap) - gap;
   let s = '';
@@ -3599,15 +4149,15 @@ function 運動の記録画面(){
   日々.forEach((d, i) => {
     const c = i % 7, r = Math.floor(i / 7), x = c * (cw + gap), y = 頭 + r * (ch + gap), st = 状(d);
     const 記 = 日ご[d] ? [...new Set(日ご[d].記)].join('') : 予の記(d) || '';
-    const 濃 = st === 'done' ? Math.min(1, .55 + 日ご[d].分 / 60).toFixed(2) : '';
+    const 濃 = st === 'done' ? '1' : '';
     s += `<g class="cell c-${st}${d === t ? ' now' : ''}" data-d="${d}"><rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(cw - 2).toFixed(1)}" height="${(ch - 2).toFixed(1)}" rx="6"${濃 ? ` fill-opacity="${濃}"` : ''}/>`;
     if (ch >= 36) s += `<text class="n" x="${(x + 6).toFixed(1)}" y="${(y + 13).toFixed(1)}">${Number(d.slice(8))}</text>${記 ? `<text class="k" x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 9).toFixed(1)}" text-anchor="middle">${esc(記)}</text>` : ''}`;
     s += '</g>';
   });
-  $('lg-c1').innerHTML = `<p class="label">運動した日 ─ ${週数 === 2 ? '先週と今週' : 週数 + '週'}</p>
+  $('lg-c1').innerHTML = `<p class="label">運動した日<small>${週数 === 2 ? '先週と今週' : 週数 + '週'}</small></p>
     <svg class="lgc cal" viewBox="0 0 ${W} ${H}" role="img" aria-label="運動した日の暦">${s}</svg>
-    <div class="lg-legend"><span><i class="k-done"></i>やった</span><span><i class="k-miss"></i>抜けた予定</span><span><i class="k-plan"></i>これからの予定</span><span><i class="k-rest"></i>休み</span></div>
-    <p class="wnote">日を押すと、その日の運動と食事が出る。A〜D・S はメニューの記号</p>`;
+    <div class="lg-legend"><span><i class="k-done"></i>やった</span><span><i class="k-miss"></i>抜けた</span><span><i class="k-plan"></i>予定</span><span><i class="k-rest"></i>休み</span></div>
+    <p class="wnote">日を押すと、その日の記録が出る<br>A〜D・S はメニューの記号</p>`;
   $('lg-c1').querySelectorAll('g.cell').forEach(g => g.addEventListener('click', () => { if (g.dataset.d <= t) 日のシート(g.dataset.d) }));
   // 週ごとの回数
   const 本 = 期 === 'q' ? 13 : 8, 今週 = 週の始め(new Date(t + 'T12:00')), 項目 = [];
@@ -3616,14 +4166,14 @@ function 運動の記録画面(){
     項目.push({名: `${w.getMonth() + 1}/${w.getDate()}`, 段: [{v: n, 色: 'var(--go)'}], tip: `<span class="nw">${日の名(日付(w))}からの週</span><span class="nw"><b>${n}</b> 回（目標 ${目標}回）</span>`});
   }
   const 最大 = Math.max(目標 + 1, ...項目.map(x => x.段[0].v));
-  $('lg-c2').innerHTML = `<p class="label">週ごとの回数 ─ ${本}週</p>${縦棒(項目, {最大, 目盛り: 目盛りを作る(最大, 最大 > 6 ? 2 : 1), 線: 目標, 線の名: `目標 ${目標}回`, H: 150, 名: '週ごとの運動の回数'})}<p class="lg-tip">棒を押すと回数が出る</p>`;
+  $('lg-c2').innerHTML = `<p class="label">週ごとの回数<small>${本}週</small></p>${縦棒(項目, {最大, 目盛り: 目盛りを作る(最大, 最大 > 6 ? 2 : 1), 線: 目標, 線の名: `目標 ${目標}回`, H: 150, 名: '週ごとの運動の回数'})}<p class="lg-tip">棒を押すと回数が出る</p>`;
   押すと値($('lg-c2'), 項目);
   // 一覧（新しい順）
   const 行 = [];
   for (const d of [...範].reverse()){
     const es = 全.filter(e => e['日'] === d);
-    for (const e of es) 行.push(`<button type="button" class="lg-row" data-d="${d}"><span class="dt">${日の名(d)}</span><span class="mid"><span class="nm">${esc(e['記'])}　${名((メ(e['記']) || {})['名前'] || '')}</span><span class="sub">${Math.round(e['秒'] / 60)}分・${Math.round((e['割合'] || 0) * 100)}%${e['きつさ'] ? '・きつさ「' + きつさ名[e['きつさ']] + '」' : ''}${e['手'] ? '・手で付けた' : ''}</span></span><span class="v${やった(e) ? '' : ' part'}">${やった(e) ? '済み' : '途中'}</span></button>`);
-    if (!es.some(やった) && 状(d) === 'miss') 行.push(`<button type="button" class="lg-row miss" data-d="${d}"><span class="dt">${日の名(d)}</span><span class="mid"><span class="nm">${esc(予の記(d))}　${名((メ(予の記(d)) || {})['名前'] || '')}</span><span class="sub">予定していたが、やらなかった</span></span><span class="v">抜け</span></button>`);
+    for (const e of es) 行.push(`<button type="button" class="lg-row" data-d="${d}"><span class="dt">${日の名(d)}</span><span class="mid"><span class="nm">${短名(e['記'])}</span><span class="sub">${Math.round(e['秒'] / 60)}分・${Math.round((e['割合'] || 0) * 100)}%${e['きつさ'] ? '・きつさ「' + きつさ名[e['きつさ']] + '」' : ''}${e['手'] ? '・手で付けた' : ''}</span></span><span class="v${やった(e) ? '' : ' part'}">${やった(e) ? '済み' : '途中'}</span></button>`);
+    if (!es.some(やった) && 状(d) === 'miss') 行.push(`<button type="button" class="lg-row miss" data-d="${d}"><span class="dt">${日の名(d)}</span><span class="mid"><span class="nm">${短名(予の記(d))}</span><span class="sub">予定の日にできなかった</span></span><span class="v">抜け</span></button>`);
   }
   $('lg-list').innerHTML = `<p class="label">運動の記録</p>${行.length ? `<div class="lg-list">${行.join('')}</div>` : '<p class="muted" style="margin:10px 0 0;font-size:13px">この期間の記録はまだない</p>'}`;
   $('lg-list').querySelectorAll('.lg-row').forEach(b => b.addEventListener('click', () => 日のシート(b.dataset.d)));
@@ -3636,7 +4186,7 @@ function 食事の記録画面(){
   const 平均 = f => 済.length ? Math.round(済.reduce((a, d) => a + f(値[d]), 0) / 済.length) : null;
   const 内 = 済.filter(d => 値[d].計 <= 値[d].目.kcal * 1.05).length, 記録数 = 日々.reduce((a, d) => a + (値[d] ? 値[d].記録数 : 0), 0);
   $('lg-tiles').innerHTML = タイル([
-    [済.length ? `${平均(x => x.計)}<small>/${平均(x => x.目.kcal)}</small>` : '–', '1日の平均 kcal／目標'],
+    [済.length ? `${平均(x => x.計)}<small>/${平均(x => x.目.kcal)}</small>` : '–', '1日の平均 kcal'],
     [済.length ? `${平均(x => x.P)}<small>/${平均(x => x.目.P)}g</small>` : '–', 'たんぱく質の平均'],
     [済.length ? `${内}<small>/${済.length}日</small>` : '–', '目標内の日'],
     [記録数 + '<small>食</small>', '記録した食事']]);
@@ -3667,19 +4217,19 @@ function 食事の記録画面(){
     });
   }
   const 最大k = Math.ceil(Math.max(2000, ...項目.map(x => Math.max(x.計 || 0, x.目 || 0))) * 1.08 / 500) * 500;
-  const 凡例 = 区分4.map(k => `<span><i style="background:${区分色[k]}"></i>${k === '間食' ? '間食' : k + '食'}</span>`).join('') + '<span><i class="k-thin"></i>薄い色＝記録の無い食事（献立どおりと見なす）</span><span><i class="k-tg"></i>目標</span>';
-  $('lg-c1').innerHTML = `<p class="label">カロリー（kcal）${期 === 'q' ? ' ─ 週ごとの1日平均' : ''}</p>${縦棒(項目, {最大: 最大k, 目盛り: 目盛りを作る(最大k, 最大k > 3000 ? 1000 : 500), 値: 期 === 'w' ? it => it.計 : null, 名: '1日のカロリー', H: 190})}
+  const 凡例 = 区分4.map(k => `<span><i style="background:${区分色[k]}"></i>${k === '間食' ? '間食' : k + '食'}</span>`).join('') + '<span><i class="k-thin"></i>枠だけ＝記録なし（献立の見込み）</span><span><i class="k-tg"></i>目標</span>';
+  $('lg-c1').innerHTML = `<p class="label">カロリー<small>kcal${期 === 'q' ? '・週ごとの1日平均' : ''}</small></p>${縦棒(項目, {最大: 最大k, 目盛り: 目盛りを作る(最大k, 最大k > 3000 ? 1000 : 500), 値: 期 === 'w' ? it => it.計 : null, 名: '1日のカロリー', H: 190})}
     <div class="lg-legend">${凡例}</div><p class="lg-tip">棒を押すと中身が出る</p>`;
   押すと値($('lg-c1'), 項目);
   const 項目P = 項目.map(x => ({...x, 段: x.計 ? [{v: x.P, 色: 'var(--go)'}] : [], 目: x.目P || null}));
   const 最大P = Math.ceil(Math.max(120, ...項目P.map(x => Math.max(x.P || 0, x.目 || 0))) * 1.08 / 25) * 25;
-  $('lg-c2').innerHTML = `<p class="label">たんぱく質（g）${期 === 'q' ? ' ─ 週ごとの1日平均' : ''}</p>${縦棒(項目P, {最大: 最大P, 目盛り: 目盛りを作る(最大P, 50), 値: 期 === 'w' ? it => it.P : null, 名: '1日のたんぱく質', H: 150})}
+  $('lg-c2').innerHTML = `<p class="label">たんぱく質<small>g${期 === 'q' ? '・週ごとの1日平均' : ''}</small></p>${縦棒(項目P, {最大: 最大P, 目盛り: 目盛りを作る(最大P, 50), 値: 期 === 'w' ? it => it.P : null, 名: '1日のたんぱく質', H: 150})}
     <div class="lg-legend"><span><i class="k-tg"></i>目標（体重×${(運動['栄養'] || {})['たんぱく質_体重あたり'] || 1.9}g）。線に届けば達成</span></div><p class="lg-tip">棒を押すと中身が出る</p>`;
   押すと値($('lg-c2'), 項目P);
   // 一覧（新しい順・31日まで）
   const 行 = 日々.filter(d => 値[d]).reverse().slice(0, 31).map(d => {
     const x = 値[d], 主 = 区分4.filter(k => x.食[k]).map(k => `${k}：${String(x.食[k].名).split('＋')[0]}`).join('　'), 超 = x.計 > x.目.kcal * 1.05 && d < t;
-    return `<button type="button" class="lg-row" data-d="${d}"><span class="dt">${d === t ? '今日' : 日の名(d)}</span><span class="mid"><span class="nm">${esc(主)}</span><span class="sub">P ${x.P} g・記録 ${x.記録数}/${x.数}食${d === t ? '・途中' : ''}</span></span><span class="v${超 ? ' over' : ''}">${x.計}<small> kcal</small></span></button>`;
+    return `<button type="button" class="lg-row" data-d="${d}"><span class="dt">${d === t ? '今日' : 日の名(d)}</span><span class="mid"><span class="nm">${esc(主)}</span><span class="sub">たんぱく質 ${x.P} g・<span class="nb">記録 ${x.記録数}/${x.数}食</span>${d === t ? '・途中' : ''}</span></span><span class="v${超 ? ' over' : ''}">${x.計}<small> kcal</small></span></button>`;
   });
   $('lg-list').innerHTML = `<p class="label">食事の記録</p>${行.length ? `<div class="lg-list">${行.join('')}</div>` : '<p class="muted" style="margin:10px 0 0;font-size:13px">この期間の記録はまだない</p>'}`;
   $('lg-list').querySelectorAll('.lg-row').forEach(b => b.addEventListener('click', () => 日のシート(b.dataset.d)));
@@ -3689,18 +4239,18 @@ function 食事の記録画面(){
 function 日のシート(d){
   const f = 日の食(d), es = 記録().filter(e => e['日'] === d), 予 = 保存.get('運動の予定の控え', {})[d] || (予定の日(d) || {})['記号'];
   const 運 = es.length ? es.map(e => `<div><span>${esc(e['記'])}　${名((メ(e['記']) || {})['名前'] || '')}</span><span>${Math.round(e['秒'] / 60)}分・${Math.round((e['割合'] || 0) * 100)}%${e['きつさ'] ? '・' + きつさ名[e['きつさ']] : ''}</span></div>`).join('')
-    : `<div><span>${予 ? `予定 ${esc(予)}（${名((メ(予) || {})['名前'] || '')}）` : '休養日'}</span><span>${予 && d < 運動の日() ? '抜けた' : 予 ? '' : '予定なし'}</span></div>`;
+    : `<div><span>${予 ? 名((メ(予) || {})['名前'] || 予) : '休む日'}</span><span>${予 && d < 運動の日() ? '抜けた' : 予 ? '' : '予定なし'}</span></div>`;
   const 食 = f ? 区分4.filter(k => f.食[k]).map(k => { const x = f.食[k], PFC = x.済 && x.F != null ? `<small>F ${Math.round(x.F)}・C ${Math.round(x.C || 0)}</small>` : '';
-    return `<div class="lg-d"><span class="lg-m"><span><b style="color:${区分色[k]}">${k === '間食' ? '間食' : k + '食'}</b>　${名(x.名)}</span><small>${x.外 ? '外で食べた' : x.済 ? '記録した' : '献立の予定（記録なし）'}</small></span><span class="lg-v">${x.k} kcal・P ${x.P}${PFC}</span></div>` }).join('')
-    + f.足.map(x => `<div class="lg-d"><span class="lg-m"><span><b style="color:${区分色[x.区]}">${esc(時間帯名[x.t] || x.t)}</b>　${名(x.名)}</span><small>追加した</small></span><span class="lg-v">${x.k} kcal・P ${x.P}</span></div>`).join('')
+    return `<div class="lg-d"><span class="lg-m"><span><span class="kubun"><i style="background:${区分色[k]}"></i>${k === '間食' ? '間食' : k + '食'}</span>　${名(x.名)}</span><small>${x.外 ? '外で食べた' : x.済 ? '記録した' : '献立の予定（記録なし）'}</small></span><span class="lg-v">${x.k} kcal・P ${x.P}${PFC}</span></div>` }).join('')
+    + f.足.map(x => `<div class="lg-d"><span class="lg-m"><span><span class="kubun"><i style="background:${区分色[x.区]}"></i>${esc(時間帯名[x.t] || x.t)}</span>　${名(x.名)}</span><small>追加した</small></span><span class="lg-v">${x.k} kcal・P ${x.P}</span></div>`).join('')
     + `<div class="lg-d"><span class="lg-m"><span><b>合計</b></span><small>目標 ${f.目.kcal} kcal・P ${f.目.P} g</small></span><span class="lg-v"><b>${f.計} kcal・P ${f.P}</b></span></div>` : '<div><span>記録なし</span><span></span></div>';
   const p = $('panel');
   p.innerHTML = `
     <span class="grab" aria-hidden="true"></span>
     <div class="hd"><div><p class="label">記録</p><h2 id="sh-title">${esc(日の名(d))}</h2></div><button type="button" class="x" id="sh-x" aria-label="閉じる"></button></div>
     <section><p class="label">運動</p><div class="ing">${運}</div></section>
-    <section><p class="label">食事（単位：kcal・g）</p><div class="ing">${食}</div></section>
-    <p class="tip">P・F・C の F（脂質）と C（炭水化物）は、写真や文で記録した食事だけに出る。献立の予定の食事は kcal とたんぱく質だけ</p>`;
+    <section><p class="label">食事</p><div class="ing">${食}</div></section>
+    <p class="tip">P はたんぱく質、F は脂質、C は炭水化物。F と C は、写真や文で記録した食事だけに出る</p>`;
   $('sheet').hidden = false; document.body.style.overflow = 'hidden';
   $('sh-x').addEventListener('click', シートを閉じる); $('sh-x').focus();
 }
@@ -3724,7 +4274,6 @@ async function 予定を読む(ハッシュ){
   設定.短く = !!(x && x['軽い']);
   if (連携.鍵()) 初回の送り();
   if (連携.鍵() && !保存.get('運動の記録を送った', false)){ 運動の記録を送る(記録().map(e => e['日'])); 保存.set('運動の記録を送った', true) }
-  組み直しを知らせる();
   送る(); 判定を待つ();
   全体();
 }
@@ -3745,7 +4294,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=77bc1f93', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=4984228a', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
