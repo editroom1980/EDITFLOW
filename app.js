@@ -451,6 +451,7 @@ async function 計算(書き込む) {
 
 /* ───────── 案件（編集案件.json の 案件 と 定例の回）───────── */
 function 進行の締切(id) { return (P() && P().締切.find(k => k.id === id)) || null; }
+const 保留の締切 = () => ((P() && P().保留) || []).filter(x => x.種 === '締切');
 function 単位() {
   const a = A(); if (!a) return [];
   const out = [];
@@ -464,6 +465,7 @@ function 単位() {
     (t.回 || []).forEach(r => {
       if (!r.月 && !r.取材先) return;
       if (r.月) 月のある.add(r.月);
+      if (r.中止 || (r.月 && t.終わる月 && r.月 > t.終わる月 && r.状態 !== '納品済')) return;   // 消した月
       const id = t.名前 + ':' + (r.月 || '');
       const k = 進行の締切(id);
       const 名 = t.名前 + '（' + [r.月 ? Number(r.月.slice(5)) + '月' : null, r.取材先].filter(Boolean).join('・') + '）';
@@ -471,9 +473,9 @@ function 単位() {
         道: ['定例', { 名前: t.名前 }, '回', r.月 ? { 月: r.月 } : { 取材先: r.取材先 }],
         締切: r.月 ? [{ 種類: '納期', 日付: k ? k.日付 : '', 時刻: null, id }] : [] });
     });
-    ((P() && P().締切) || []).filter(k => k.id.startsWith(t.名前 + ':')).forEach(k => {
+    ((P() && P().締切) || []).concat(保留の締切()).filter(k => k.id.startsWith(t.名前 + ':')).forEach(k => {
       const m = k.id.slice(t.名前.length + 1);
-      if (月のある.has(m)) return;
+      if (月のある.has(m) || (t.終わる月 && m > t.終わる月)) return;
       out.push({ id: '回:' + t.名前 + ':' + m, 種: '回を作る', 名前: k.名前, 元: {}, 定例: t, 月: m,
         道: ['定例', { 名前: t.名前 }, '回'], 締切: [{ 種類: '納期', 日付: k.日付, 時刻: null, id: k.id }] });
     });
@@ -731,13 +733,99 @@ function 着手できる日を置く(u, v) {
   const ops = v ? [{ 道: u.道.concat(['着手できる日']), 値: v }] : [{ 道: u.道.concat(['着手できる日']), 消す: true }];
   直す('編集案件.json', ops, `${u.名前}：着手できる日を${v ? ' ' + mdw(v) + ' に' : '外'}した`);
 }
-function 案件を消す(u) {
-  if (u.種 !== '案件') return 誤りを出す('定例の回はここでは消せない（編集案件.json の 定例 で直す）');
-  const i = A().案件.findIndex(x => x.名前 === u.名前);
-  // 消さずに 設定 の 消した案件 へ移す。⌘Z で元の場所に戻る
-  直す('EDITFLOW設定.json', [{ 道: ['消した案件'], 足す: Object.assign({ _消した日: 今日() }, clone(u.元)) }], '', { undo: false, 計算: false });
-  直す('編集案件.json', [{ 道: ['案件', i], 消す: true }], `${u.名前} を一覧から消した（EDITFLOW設定.json の 消した案件 に残した）`);
-  ui.sel = null;
+/* ── 案件・定例の月を消す。消した物は「削除した項目」（設定）からいつでも戻せる ── */
+/** 定例の、この月から先でまだ残っている月（納品済と消した月を除く） */
+function 先の月(u) {
+  const m = u.月 || u.元.月; if (!m) return [];
+  return 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && !(x.種 === '回' && 状態(x) === '納品済'))
+    .map(x => x.月 || x.元.月).filter(x => x && x >= m).sort();
+}
+const 月の字 = m => `${Number(m.slice(5))}月`;
+function 前の月(m) { const [y, n] = m.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; }
+/** 消したあと何が無くなるか（カレンダーに入っている数を数える） */
+function 消える物(us) {
+  const ラ = new Set(us.flatMap(u => u.締切.map(k => (進行の締切(k.id) || {}).ラベル).filter(Boolean)));
+  const 締 = us.reduce((a, u) => a + u.締切.filter(k => !k.済).length, 0);
+  let 作 = 0; for (const v of Object.values((P() && P().日) || {})) 作 += (v.段取り || []).filter(x => x.種 === '作業' && ラ.has(x.ラベル)).length;
+  const 撮 = us.filter(u => u.元.撮影日 && u.元.撮影日 >= 今日() && u.元.撮影の時刻).length;
+  return [締 ? `締切 ${締}件` : '', 作 ? `作業 ${作}件` : '', 撮 ? `撮影 ${撮}件` : ''].filter(Boolean).join('・') || '予定なし';
+}
+/** 計算を待たずに、消した案件の札・締切を画面から外す */
+function 画面から外す(us) {
+  const p = P(); if (!p) return;
+  const id = new Set(us.flatMap(u => u.締切.map(k => k.id))), 名 = new Set(us.map(u => u.名前));
+  const ラ = new Set((p.締切 || []).filter(k => id.has(k.id)).map(k => k.ラベル));
+  for (const k of ['締切', '過ぎた', '問題', '保留']) if (p[k]) p[k] = p[k].filter(x => !id.has(x.id) && !(k === '保留' && 名.has(x.名前)));
+  if (p.撮影の確認) p.撮影の確認 = p.撮影の確認.filter(x => !名.has(x.名前));
+  for (const v of Object.values(p.日 || {})) {
+    if (v.段取り) v.段取り = v.段取り.filter(x => !(x.種 === '作業' && ラ.has(x.ラベル)));
+    if (v.割当) v.割当 = v.割当.filter(x => !ラ.has(x.名前));
+  }
+}
+function 削除を開く(u) { if (u) シートを開く({ kind: 'delete', u: u.id, 戻り先: null }); }
+function 案件を消す(u, 範囲) {
+  if (u.種 === '案件') {
+    const i = A().案件.findIndex(x => x.名前 === u.名前);
+    // 消さずに 設定 の 消した案件 へ移す。⌘Z でも、設定の「削除した項目」からでも戻せる
+    直す('EDITFLOW設定.json', [{ 道: ['消した案件'], 足す: Object.assign({ _消した日: 今日() }, clone(u.元)) }], '', { undo: false, 計算: false });
+    直す('編集案件.json', [{ 道: ['案件', i], 消す: true }], `「${u.名前}」を削除した`, { 計算: false });
+    画面から外す([u]);
+  } else {
+    const m = u.月 || u.元.月, 道 = ['定例', { 名前: u.定例.名前 }];
+    if (!m) return 誤りを出す('月の書いてない回は削除できない');
+    if (範囲 === '以降') {
+      const 月 = 先の月(u), us = 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && 月.includes(x.月 || x.元.月));
+      直す('編集案件.json', [{ 道: 道.concat(['終わる月']), 値: 前の月(m) }], `${u.定例.名前}：${月の字(m)}以降を削除した`, { 計算: false });
+      画面から外す(us);
+    } else {
+      直す('編集案件.json', [u.種 === '回' ? { 道: u.道.concat(['中止']), 値: 今日() } : { 道: 道.concat(['回']), 足す: { 月: m, 状態: '撮影前', 中止: 今日() } }],
+        `「${u.名前}」を削除した`, { 計算: false });
+      画面から外す([u]);
+    }
+  }
+  if (ui.sel === u.id) { ui.sel = null; ui.詳細を開く = false; }
+  シートを閉じる(); 描く(); 計算(true);
+}
+/** 削除した項目の一覧（設定に出す） */
+function 削除した項目() {
+  const out = [], a = A() || {}, s = 設定();
+  (s.消した案件 || []).forEach((x, i) => { if (!(a.案件 || []).some(y => y.名前 === x.名前)) out.push({ 名: x.名前, 日: x._消した日, 種: '案件', i }); });
+  (a.定例 || []).forEach(t => {
+    if (t.終わる月) out.push({ 名: `${t.名前}（${月の字(t.終わる月)}より後のすべての月）`, 日: '', 種: '定例の先', t: t.名前 });
+    (t.回 || []).forEach(r => { if (r.中止) out.push({ 名: `${t.名前}（${月の字(r.月)}）`, 日: r.中止, 種: '定例の月', t: t.名前, 月: r.月 }); });
+  });
+  for (const [k, v] of Object.entries(s.消した回 || {})) { const x = v && typeof v === 'object' ? v : { 名: k, 日: v }; out.push({ 名: x.名 || k, 日: x.日, 種: '回', 鍵: k }); }
+  for (const [k, v] of Object.entries(s.カレンダーで消した || {})) out.push({ 名: `${mdw(v.日付)} ${v.題}`, 日: v.消した日, 種: '予定', 鍵: k });
+  return out.sort((x, y) => (x.日 || '9') < (y.日 || '9') ? 1 : -1);
+}
+function 削除を戻す(n) {
+  const x = 削除した項目()[n]; if (!x) return;
+  const o = { 計算: false };
+  if (x.種 === '案件') {
+    const 中 = clone(設定().消した案件[x.i]); delete 中._消した日;
+    直す('編集案件.json', [{ 道: ['案件'], 足す: 中 }], '', { undo: false, 計算: false });
+    直す('EDITFLOW設定.json', [{ 道: ['消した案件', x.i], 消す: true }], `「${x.名}」を戻した`, { undo: false, 計算: false });
+  } else if (x.種 === '定例の先') 直す('編集案件.json', [{ 道: ['定例', { 名前: x.t }, '終わる月'], 消す: true }], `${x.t}：先の月を戻した`, o);
+  else if (x.種 === '定例の月') 直す('編集案件.json', [{ 道: ['定例', { 名前: x.t }, '回', { 月: x.月 }, '中止'], 消す: true }], `「${x.名}」を戻した`, o);
+  else if (x.種 === '回') 直す('EDITFLOW設定.json', [{ 道: ['消した回', x.鍵], 消す: true }], `「${x.名}」を戻した`, o);
+  else 直す('EDITFLOW設定.json', [{ 道: ['カレンダーで消した', x.鍵], 消す: true }], `「${x.名}」を戻した`, o);
+  if (ui.sheet) シートを描く();
+  計算(true);
+}
+/** 運動・自動の買い物・作り置きなど、エンジンが入れたその日の予定を入れない */
+function その日は入れない() {
+  const s = ui.sheet, x = s.x;
+  直す('EDITFLOW設定.json', [{ 道: ['カレンダーで消した', x.入れない鍵], 値: { 種: x.予定の種, 題: x.題, 日付: s.日付, 消した日: 今日() }, 作る: true }], `${mdw(s.日付)} の「${x.題}」を削除した`, { 計算: false });
+  札を差し替える(s.日付, y => y.始 === x.始 && y.題 === x.題);
+  シートを閉じる(); 描く(); 計算(true);
+}
+/** カレンダーで消された予定（保留）：案件ごと消すか、カレンダーに戻すか */
+function 保留の札(q) {
+  const u = q.種 === '締切' ? 単位().find(u => u.締切.some(k => k.id === q.id)) : 単位を探す('案件:' + q.名前);
+  return `<div class="issue orange"><div class="issue-head"><span class="lamp orange"></span><span class="issue-title">${esc(q.ラベル)}</span>
+      <span class="tag">${q.種 === '撮影' ? '撮影' : '締切'} ${mdw(q.日付)}</span><span class="tag dim">カレンダーで削除済み</span></div>
+    <div class="issue-acts"><div class="act"><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u ? u.id : '')}" ${u ? '' : 'disabled'} title="締切・作業・撮影をまとめて外す">案件を削除…</button></div>
+      <div class="act"><button class="btn btn-secondary btn-small" data-act="holdBack" data-k="${esc(q.鍵)}" title="カレンダーに入れ直し、作業の割り振りも戻す">カレンダーに戻す</button></div></div></div>`;
 }
 
 /* ───────── 描く ───────── */
@@ -837,6 +925,9 @@ function 今日を描く() {
   if (過.length) {
     h += `<div class="sec"><div class="sec-label">PAST DUE<span class="jp">期限を過ぎた締切（提出状況を確認）</span><span class="right hint">提出済みなら「提出済みにする」、未提出なら「締切を変更」。どちらかを選ぶまで割り振りから外します</span></div><div class="issues">${過.map(過ぎた札).join('')}</div></div>`;
   }
+  // カレンダーで消された締切・撮影：案件ごと消すかを聞く
+  const 保 = p.保留 || [];
+  if (保.length) h += `<div class="sec"><div class="sec-label">REMOVED<span class="jp">カレンダーで削除された予定</span><span class="right hint">選ぶまで、カレンダーにも作業にも入れない</span></div><div class="issues">${保.map(保留の札).join('')}</div></div>`;
   // 撮影の終了予定を過ぎた案件：終わったかを確かめる
   const 撮確 = (p.撮影の確認 || []).filter(x => new Date(x.終わった時刻) <= 今());
   if (撮確.length) h += `<div class="sec"><div class="sec-label">SHOOT CHECK<span class="jp">撮影は終わりましたか</span><span class="right hint">「撮影完了」で撮影の工程を完了にし、状態を作業中にする</span></div><div class="issues">${撮確.map(x => `<div class="issue orange"><div class="issue-head"><span class="lamp orange"></span><span class="issue-title">${esc(x.名前)}</span><span class="tag">撮影 ${mdw(x.日付)} ${x.始}〜${x.終}</span></div>
@@ -892,7 +983,7 @@ function 問題の札(q) {
       <div class="act">${u && u.元.最優先 ? `<button class="btn btn-secondary btn-small" data-act="unpriority" data-u="${esc(u.id)}" title="最優先を外し、締切の順に戻す">最優先を解除</button>`
         : `<button class="btn btn-secondary btn-small" data-act="priority" data-u="${esc(u ? u.id : '')}" ${!u ? 'disabled' : ''} title="${esc(!u ? 'この締切の案件が見つからない' : '締切の順より先に、この案件から割り振る')}">この案件を最優先にする</button>`}</div>
       <div class="act">${認 ? `<button class="btn btn-secondary btn-small" data-act="unallowOT" data-id="${esc(q.id)}" title="時間外の許可を取り消し、また確認が要る状態に戻す">時間外の許可を取り消す</button>` : `<button class="btn ${q.足りない > 0 ? 'btn-secondary' : 'btn-orange'} btn-small" data-act="allowOT" data-id="${esc(q.id)}" ${認理由 ? 'disabled' : ''} title="${esc(認理由 || 'この時間外を予定どおりやると決める。時間が増えたらまた聞く')}">時間外を許可</button>`}${認理由 ? `<span class="why">${esc(認理由)}</span>` : ''}</div>
-      ${u ? `<div class="act"><button class="btn btn-secondary btn-small" data-act="select" data-u="${esc(u.id)}">詳細を見る</button></div>` : ''}
+      ${u ? `<div class="act"><button class="btn btn-secondary btn-small" data-act="select" data-u="${esc(u.id)}">詳細を見る</button></div><div class="act"><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u.id)}" title="なくなった案件を、カレンダーの予定ごと外す">削除…</button></div>` : ''}
     </div>
     ${開 && k ? `<div class="move-box"><span class="hint">${esc(k.種類)}を</span>
       ${欄('date', k.日付, `id="mv-d-${esc(q.id)}"`)}${欄('time', k.時刻, `id="mv-t-${esc(q.id)}" style="width:84px"`)}
@@ -920,7 +1011,7 @@ function 過ぎた札(q) {
     <div class="issue-acts">
       <div class="act"><button class="btn btn-primary btn-small" data-act="delivered" data-u="${esc(u ? u.id : '')}" data-k="${esc(k ? k.種類 : '')}" ${u ? '' : 'disabled'} title="この締切を提出済みにして、割り振りから外す（⌘Z で戻せる）">提出済みにする</button></div>
       <div class="act"><button class="btn btn-secondary btn-small" data-act="moveOpen" data-id="${esc(q.id)}" ${動理由 ? 'disabled' : ''} title="${esc(動理由 || '未提出。新しい締切を入れて再計算する')}">締切を変更</button>${動理由 ? `<span class="why">${esc(動理由)}</span>` : ''}</div>
-      ${u ? `<div class="act"><button class="btn btn-secondary btn-small" data-act="select" data-u="${esc(u.id)}">詳細を見る</button></div>` : ''}
+      ${u ? `<div class="act"><button class="btn btn-secondary btn-small" data-act="select" data-u="${esc(u.id)}">詳細を見る</button></div><div class="act"><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u.id)}" title="なくなった案件を、カレンダーの予定ごと外す">削除…</button></div>` : ''}
     </div>
     ${開 && k ? `<div class="move-box"><span class="hint">${esc(k.種類)}を</span>
       ${欄('date', 今日(), `id="mv-d-${esc(q.id)}"`)}${欄('time', k.時刻, `id="mv-t-${esc(q.id)}" style="width:84px"`)}
@@ -929,6 +1020,7 @@ function 過ぎた札(q) {
   </div>`;
 }
 function 今日の段取り(d) { const p = P(); const v = p && p.日[d]; return v ? v.段取り.map(x => Object.assign({}, x, { s: 時刻(x.始), e: 時刻(x.終) })) : []; }
+const 札が押せる = x => !!(x.予定表 || (x.種 === '作業' && x.ラベル) || x.食事 || x.買い物 || x.空き != null || x.入れない鍵);
 function 区分(x) {
   if (x.種 === '作業') return x.題.startsWith('深夜') ? '深夜' : (x.題.startsWith('時間外') ? '時間外' : '作業');
   if (x.種 === '予定') return x.題.startsWith('移動') ? '移動' : '予定';
@@ -962,7 +1054,7 @@ function この先の段取り(始) {
     const xs = 今日の段取り(d);
     const 作 = xs.filter(x => x.種 === '作業').reduce((a, x) => a + (x.e - x.s) / 3600000, 0);
     const 札 = xs.map(x => {
-      const 押せる = !!(x.予定表 || (x.種 === '作業' && x.ラベル) || x.食事 || x.買い物 || x.空き != null);
+      const 押せる = 札が押せる(x);
       const 時 = x.種 === '区切り' ? '' : `${hm(x.s)}〜${hm(x.e)}`;
       return `<div class="ag-row k-${区分(x)} ${押せる ? 'editable' : ''}" ${押せる ? `data-act="tlItem" data-d="${d}" data-s="${esc(x.始)}" data-t="${esc(x.題)}"` : ''}>
         <span class="ag-t">${時}</span><span class="ag-n">${esc(x.種 === '区切り' && /^(今日の作業はここまで|本日の作業終了)/.test(x.題) ? hm(x.s) + ' 作業終了' : x.題)}${x.場所 ? `<span class="hint">　場所：${esc(x.場所)}</span>` : ''}</span></div>`;
@@ -1001,7 +1093,7 @@ function 時間軸(d, 名) {
     // 20分未満の札（短い移動など）は、文字を出さない細い帯にする（次の札と重ならない）
     const 細い = 実高 < 15; const ht = 細い ? Math.max(3, 実高) : Math.max(18, 実高);
     const i = 列.get(x); const いま = x.s <= now && now < x.e;
-    const 押せる = !!(x.予定表 || (x.種 === '作業' && x.ラベル) || x.食事 || x.買い物 || x.空き != null);
+    const 押せる = 札が押せる(x);
     const 幅 = n > 1 ? `left:calc(58px + (100% - 66px) * ${i / n});right:auto;width:calc((100% - 66px) / ${n} - 3px);` : '';
     h += `<div class="tl-item k-${k} ${いま ? 'now' : ''} ${押せる ? 'editable' : ''} ${細い ? 'thin' : ''}" style="top:${top}px;height:${ht}px;${幅}" ${押せる ? `data-act="tlItem" data-d="${d}" data-s="${esc(x.始)}" data-t="${esc(x.題)}"` : ''} title="${esc(hm(x.s) + '〜' + hm(x.e) + '　' + x.題 + (x.場所 ? '\n場所：' + x.場所 : '') + (x.材料 ? '\n材料：' + x.材料 : '') + (押せる ? '\n押して編集' : ''))}">
       ${細い ? '' : `<div class="t">${hm(x.s)}〜${hm(x.e)}${ht < 36 ? '　<b>' + esc(x.題) + '</b>' : ''}</div>${ht >= 36 ? `<div class="n">${esc(x.題)}</div>` : ''}${ht >= 56 && x.材料 ? `<div class="m">材料：${esc(x.材料)}</div>` : ''}${ht >= 36 && x.場所 ? `<div class="m">場所：${esc(x.場所)}${x.移動 ? `・移動 片道${x.移動}分` : ''}</div>` : ''}`}</div>`;
@@ -1030,7 +1122,7 @@ function 案件を描く() {
     <div class="cards">${並べ.map(案件カード).join('')}</div></div>`;
   if (作る.length) h += `<div class="sec"><div class="sec-label">REGULAR<span class="jp">定例の先の月（回がまだ書いてない。定例の 残り編集時間 で数えている）</span></div>
     <div class="panel-card">${作る.map(u => `<div class="list-row"><div class="grow"><div class="t1">${esc(u.名前)}</div><div class="t2">納期 ${mdw(u.締切[0].日付)}・${時間((進行の締切(u.締切[0].id) || {}).残り)}</div></div>
-      <button class="btn btn-secondary btn-small" data-act="makeRound" data-u="${esc(u.id)}">この月の回を作る</button></div>`).join('')}</div></div>`;
+      <button class="btn btn-secondary btn-small" data-act="makeRound" data-u="${esc(u.id)}">この月の回を作る</button><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u.id)}">削除…</button></div>`).join('')}</div></div>`;
   if (済.length) h += `<div class="sec"><div class="sec-label">DELIVERED<span class="jp">納品済 ${済.length}件</span><span class="right"><button class="btn btn-secondary btn-small" data-act="toggleDone">${ui.済も出す ? '隠す' : '出す'}</button></span></div>
     ${ui.済も出す ? `<div class="panel-card done-list">${済.map(u => `<div class="list-row ${ui.sel === u.id ? 'sel' : ''}" data-act="select" data-u="${esc(u.id)}" data-ctx="card"><span class="lamp green"></span><div class="grow t1">${esc(u.名前)}</div>
       <span class="hint">${工程(u).length ? h字(合計(u)) + '・実績 ' + h字(実績(u)) : '工程なし'}</span><button class="btn btn-secondary btn-small" data-act="status" data-u="${esc(u.id)}" data-s="作業中" title="納品済から作業中に戻す">作業中に戻す</button></div>`).join('')}</div>` : ''}</div>`;
@@ -1062,6 +1154,7 @@ function 案件カード(u) {
         <span class="pj-meta num">${工.length ? `合計${h字(計)}・残り${h字(残)}` : `残り${h字(u.締切.reduce((t_, k) => t_ + ((進行の締切(k.id) || {}).残り || 0), 0) || u.元.残り編集時間)}`}${実績(u) ? '・実績' + h字(実績(u)) : ''}</span>
         <div class="pj-badge ${done ? 'done' : c}">${badge}</div>
         <button class="pj-gear" data-act="settings" data-u="${esc(u.id)}" title="案件の設定（⌘E）">⚙</button>
+        ${done ? '' : `<button class="pj-gear pj-del" data-act="delOpen" data-u="${esc(u.id)}" title="この案件を削除">✕</button>`}
       </div>
       <div class="progress"><div class="bar"><i class="bar-${c}" style="width:${pct}%"></i></div><span class="pct num">${pct}%</span></div>
       <div class="pj-steps">${札}</div>
@@ -1080,7 +1173,8 @@ function 詳細を描く() {
   const 回作 = u.種 === '回を作る';
   let h = `<div class="d-title">${esc(u.名前)}</div><div class="d-sub">${u.種 === '回' ? '<span class="tag dim">定例の回</span>' : ''}
     ${u.元.最優先 ? '<span class="tag violet">★ 最優先</span>' : ''}${u.元.撮影日 ? `<span class="tag">撮影 ${mdw(u.元.撮影日)}</span>` : ''}${u.元._ ? `<span>${esc(u.元._)}</span>` : ''}</div>`;
-  if (回作) return h + `<div class="hint" style="margin-bottom:10px">この月の回は、まだ編集案件.json に書いてない。</div><button class="btn btn-primary btn-wide" data-act="makeRound" data-u="${esc(u.id)}">この月の回を作る</button>`;
+  if (回作) return h + `<div class="hint" style="margin-bottom:10px">この月の回は、まだ編集案件.json に書いてない。</div><button class="btn btn-primary btn-wide" data-act="makeRound" data-u="${esc(u.id)}">この月の回を作る</button>
+    <button class="btn btn-danger btn-wide" style="margin-top:8px" data-act="delOpen" data-u="${esc(u.id)}">削除…</button>`;
   // 状態（工程とは別に持つ）
   h += `<div class="sec"><div class="sec-label">STATUS<span class="jp">状態</span></div><div class="seg">${状態の名.map(s => `<button class="${状態(u) === s ? 'on s-' + s : ''}" data-act="status" data-u="${esc(u.id)}" data-s="${s}">${s}</button>`).join('')}</div>
     ${(u.元.状態 === '編集中') ? '<div class="why">前の名前「編集中」は「作業中」として出している</div>' : ''}
@@ -1160,7 +1254,7 @@ function 詳細を描く() {
     ${u.元.最優先 ? `<button class="btn btn-secondary btn-small" data-act="unpriority" data-u="${esc(u.id)}">最優先を解除</button>` : `<button class="btn btn-secondary btn-small" data-act="priority" data-u="${esc(u.id)}" title="締切の順より先に割り振る（⇧⌘P）">この案件を最優先にする</button>`}
     <button class="btn btn-secondary btn-small" data-act="settings" data-u="${esc(u.id)}" title="名前・日付・工程をまとめて直す（⌘E）">案件の設定…</button>
     <button class="btn btn-secondary btn-small" data-act="saveAsPreset" data-u="${esc(u.id)}" ${工.length ? '' : 'disabled'} title="${工.length ? 'この工程の組をプリセットにする' : '工程が無い'}">プリセットとして保存</button>
-    <button class="btn btn-danger btn-small" data-act="deleteProject" data-u="${esc(u.id)}" ${u.種 !== '案件' ? 'disabled' : ''} title="${u.種 !== '案件' ? '定例の回はここでは消せない' : '一覧から外す（設定の 消した案件 に残る。⌘Z で戻せる）'}">この案件を削除</button></div></div>`;
+    <button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u.id)}" title="締切・作業・撮影をカレンダーからも外す（設定の「削除した項目」から戻せる）">この案件を削除…</button></div></div>`;
   return h;
 }
 
@@ -1174,7 +1268,7 @@ function 暦を描く() {
   const us = 単位().filter(u => !済か(u));
   const 帯 = us.map(u => ({ u, c: 急ぎ(u), 日: new Set(割当の日々(u).map(x => x.日)) }));
   const 締 = {}; us.forEach(u => u.締切.forEach(k => { if (k.日付) (締[k.日付] = 締[k.日付] || []).push({ u, k }); }));
-  const 予 = {}; if (p) for (const [d, v] of Object.entries(p.日)) 予[d] = (v.段取り || []).filter(x => x.種 === '予定' && !x.題.startsWith('移動')).map(x => x.題.replace(/^撮影：/, '📷 '));
+  const 予 = {}; if (p) for (const [d, v] of Object.entries(p.日)) 予[d] = (v.段取り || []).filter(x => x.種 === '予定' && !x.題.startsWith('移動'));
   const t = 今日();
   const cells = 日々.map((d, i) => {
     const dd = 日(d), oth = dd.getMonth() !== m;
@@ -1185,8 +1279,8 @@ function 暦を描く() {
       const 前 = i % 7 !== 0 && b.日.has(日々[i - 1]), 後 = i % 7 !== 6 && b.日.has(日々[i + 1]);
       bars += `<div class="cal-bar cb-${b.c} ${前 ? '' : 'start'} ${後 ? '' : 'end'}" title="${esc(b.u.名前)}">${前 ? '' : esc(b.u.名前)}</div>`;
     }
-    const dl = (締[d] || []).map(x => `<div class="cal-dl ${急ぎ(x.u) === 'red' ? 'dl-red' : 急ぎ(x.u) === 'orange' ? 'dl-orange' : 'dl-silver'}" title="${esc(x.k.種類 + '　' + x.u.名前)}">▲ ${esc(x.k.種類)} ${esc(x.u.名前.slice(0, 12))}</div>`).join('');
-    const ev = (予[d] || []).slice(0, 2).map(x => `<div class="cal-ev" title="${esc(x)}">${esc(x)}</div>`).join('');
+    const dl = (締[d] || []).map(x => `<div class="cal-dl ${急ぎ(x.u) === 'red' ? 'dl-red' : 急ぎ(x.u) === 'orange' ? 'dl-orange' : 'dl-silver'}" title="${esc(x.k.種類 + '　' + x.u.名前)}" data-act="select" data-u="${esc(x.u.id)}" data-ctx="card">▲ ${esc(x.k.種類)} ${esc(x.u.名前.slice(0, 12))}</div>`).join('');
+    const ev = (予[d] || []).map(x => { const 名 = x.題.replace(/^撮影：/, '📷 '); return `<div class="cal-ev" title="${esc(名)}" ${札が押せる(x) ? `data-act="tlItem" data-d="${d}" data-s="${esc(x.始)}" data-t="${esc(x.題)}"` : ''}>${esc(名)}</div>`; }).join('');
     return `<div class="cal-day ${oth ? 'oth' : ''} ${d === t ? 'tod' : ''}"><div class="cal-day-num">${dd.getDate()}${v && v.使える ? `<span class="free">空き ${h字(v.使える)}</span>` : ''}</div>${bars}${dl}${ev}</div>`;
   }).join('');
   return `<div class="cal-header"><div class="cal-nav"><button class="cal-arrow" data-act="prevMonth" title="前の月">‹</button><div class="cal-title">${y}年${m + 1}月</div>
@@ -1229,12 +1323,13 @@ function 締切を描く() {
       <td class="wrap"><b title="${esc(k.名前)}">${esc(k.名前)}</b><div class="hint">${esc(k.種類)}${k.最優先 ? '　★ 最優先' : ''}</div></td>
       <td>${esc((k.状態 === '編集中' ? '作業中' : k.状態) || '—')}</td><td class="num">${k.撮影日 ? mdw(k.撮影日) : '—'}</td><td class="num">${k.着手できる日 ? mdw(k.着手できる日) : '—'}</td>
       <td class="r num">${時間(k.残り)}</td><td class="r num">${時間(k.使える)}</td>
-      <td class="wrap ${j === 'red' ? 'dl-red' : j === 'orange' ? 'dl-orange' : ''}">${esc(k.見込み)}</td></tr>`;
+      <td class="wrap ${j === 'red' ? 'dl-red' : j === 'orange' ? 'dl-orange' : ''}">${esc(k.見込み)}</td>
+      <td class="r">${u ? `<button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u.id)}">削除…</button>` : ''}</td></tr>`;
   }).join('');
-  const し = (p.しそチャンNET || []).map(k => `<tr><td class="num">${mdw(k.締切)}</td><td>${esc(k.番組)} ${k.回}</td><td>${esc(k.状態)}</td><td>${k.ロケ日 ? mdw(k.ロケ日) : '未定'}</td><td class="${(k.見込み || '').includes('間に合わない') ? 'dl-red' : ''}">${esc(k.見込み)}</td></tr>`).join('');
+  const し = (p.しそチャンNET || []).map(k => `<tr><td class="num">${mdw(k.締切)}</td><td>${esc(k.番組)} ${k.回}</td><td>${esc(k.状態)}</td><td>${k.ロケ日 ? mdw(k.ロケ日) : '未定'}</td><td class="${(k.見込み || '').includes('間に合わない') ? 'dl-red' : ''}">${esc(k.見込み)}</td><td class="r"><button class="btn btn-danger btn-small" data-act="delRound" data-id="${esc(k.id)}" data-n="${esc(`しそチャンNET ${k.番組} ${k.回}`)}">削除</button></td></tr>`).join('');
   return `<div class="sec"><div class="sec-label">DEADLINES<span class="jp">締切の一覧（近い順）</span><span class="right hint">緑＝間に合う・橙＝時間外が要る・赤＝深夜・間に合わない</span></div>
-    <div class="panel-card"><table class="table"><tr><th>締切</th><th>案件</th><th>状態</th><th>撮影</th><th>着手できる日</th><th class="r">残り</th><th class="r">使える</th><th>見込み</th></tr>${rows}</table></div></div>
-    ${し ? `<div class="sec"><div class="sec-label">SHISOCHAN NET<span class="jp">しそチャンNET</span></div><div class="panel-card"><table class="table"><tr><th>締切</th><th>回</th><th>状態</th><th>ロケ</th><th>見込み</th></tr>${し}</table></div></div>` : ''}`;
+    <div class="panel-card"><table class="table"><tr><th>締切</th><th>案件</th><th>状態</th><th>撮影</th><th>着手できる日</th><th class="r">残り</th><th class="r">使える</th><th>見込み</th><th></th></tr>${rows}</table></div></div>
+    ${し ? `<div class="sec"><div class="sec-label">SHISOCHAN NET<span class="jp">しそチャンNET</span></div><div class="panel-card"><table class="table"><tr><th>締切</th><th>回</th><th>状態</th><th>ロケ</th><th>見込み</th><th></th></tr>${し}</table></div></div>` : ''}`;
 }
 
 /* ═══ 3週間 ═══ */
@@ -1305,7 +1400,7 @@ function 撮影を描く() {
   const カ撮 = ((P() || {}).撮影 || []);
   let h = `<div class="sec"><div class="sec-label">CALENDAR<span class="jp">カレンダーの「撮影」の予定（今日から）</span><span class="right hint">押すとその日の段取りを開く。案件＝同じ日に撮影日のある案件</span></div><div class="panel-card">
     ${カ撮.map(x => `<div class="list-row" ${x.日付 <= 足す日(今日(), 21) ? `data-act="shootDay" data-d="${x.日付}" style="cursor:pointer"` : ''}><div class="grow"><div class="t1">${mdw(x.日付)}　${x.始 ? x.始 + '〜' + x.終 : (x.題.includes('候補') ? '候補日（時間はふさいでいない）' : '終日（時刻未定・8〜18時をふさぐ）')}　${esc(x.題)}</div>
-      <div class="t2">${x.案件 ? '案件：' + esc(x.案件) : '案件なし（編集があれば「＋ 新しい案件」で撮影日を入れると結びつく）'}</div></div></div>`).join('') || '<div class="list-row hint">カレンダーに今日からの撮影が無い</div>'}</div></div>`;
+      <div class="t2">${x.案件 ? '案件：' + esc(x.案件) : '案件なし（編集があれば「＋ 新しい案件」で撮影日を入れると結びつく）'}</div></div>${x.元の始 ? `<button class="btn btn-danger btn-small" data-act="shootDel" data-s="${esc(x.元の始)}" data-t="${esc(x.題)}">削除…</button>` : ''}</div>`).join('') || '<div class="list-row hint">カレンダーに今日からの撮影が無い</div>'}</div></div>`;
   h += `<div class="sec"><div class="sec-label">SHOOTS<span class="jp">撮影の予定（映像制作 の 04_取材計画.json を読むだけ）</span></div><div class="seg">
     ${先.map(x => `<button class="${ui.shootSel === x.フォルダ ? 'on' : ''}" data-act="shootSel" data-f="${esc(x.フォルダ)}">${mdw(取材日(x))} ${esc(名(x))}</button>`).join('')}
     ${未.map(x => `<button class="${ui.shootSel === x.フォルダ ? 'on' : ''}" data-act="shootSel" data-f="${esc(x.フォルダ)}">取材日未定 ${esc(名(x))}</button>`).join('')}
@@ -1408,6 +1503,7 @@ function シートを描く() {
         <div class="form-row"><span class="hint">1本ずつ続けて：締切の近い順に、今日から前へ詰める（1本が仕上がるまで続けて入る。後ろに余裕が残る）。<br>日ごとにならす：締切までの日に均等に分け、1日の上限を超えないように置く（日ごとの量は揃うが、締切の近くまで作業が残る）。どちらも、足りなければ上限を超え、それでも足りなければ時間外・深夜を使う。</span></div></div></div>`; })()}
       <div class="sec"><div class="sec-label">プリセット<span class="right"><button class="btn btn-primary btn-small" data-act="presetNew">＋ 新しいプリセット</button></span></div><div class="panel-card">${(st.プリセット || []).map((p, i) => `<div class="list-row"><div class="grow"><div class="t1">${esc(p.名前)}</div><div class="t2">${esc(p.工程.map(x => x.記号).join(' ・ '))}・${h字(p.工程.reduce((a, x) => a + (Number(x.見込み) || 0), 0))}</div></div><button class="btn btn-secondary btn-small" data-act="presetEdit" data-i="${i}">編集</button><button class="icon-btn del" data-act="presetDel" data-i="${i}" title="このプリセットを消す（⌘Z で戻せる）">✕</button></div>`).join('')}</div></div>
       <div class="sec"><div class="sec-label">工程の一覧（ライブラリ）<span class="right hint">撮影そのものはカレンダーの予定で数える</span></div><div class="panel-card">${区分ごと(st.工程の一覧 || [], l => `<div class="lib-step"><div class="step-code">${esc(l.記号)}</div><div class="step-names"><div class="step-jp">${esc(l.名前)}</div><div class="step-en">${esc(l.英名)}・${h字(l.標準時間)}</div></div></div>`)}</div></div>
+      ${(() => { const xs = 削除した項目(); return `<div class="sec"><div class="sec-label">削除した項目<span class="right hint">${xs.length}件</span></div><div class="panel-card">${xs.map((x, i) => `<div class="list-row"><div class="grow"><div class="t1">${esc(x.名)}</div><div class="t2">${x.日 ? mdw(x.日) + ' に削除' : '定例の終了'}</div></div><button class="btn btn-secondary btn-small" data-act="delBack" data-i="${i}">戻す</button></div>`).join('') || '<div class="list-row hint">なし</div>'}</div></div>`; })()}
       <div class="hint">休みと空き時間はカレンダーから、1日の時間はエンジンの設定（しそチャンNET_進行.json の 設定）から。前の EDITFLOW の「編集不可日」と「1日の上限」は使わない。</div>`;
   }
   if (s.kind === 'event') {
@@ -1422,7 +1518,7 @@ function シートを描く() {
       <div class="form-row"><span class="form-label">場所</span><textarea class="in" style="flex:1;min-height:44px;resize:vertical" id="ev-place" rows="2" placeholder="任意（入れると、外に出る予定として移動を足す）">${esc(d.場所 || '')}</textarea></div>
       <div class="form-row"><span class="form-label">移動（片道）</span><input class="in" type="number" min="0" max="300" step="5" style="width:80px" id="ev-move" value="${d.移動 || 0}"><span class="hint">分。予定の前後に足し、その時間に作業を入れない。0 なら移動なし</span></div>
       <div class="form-row"><span class="hint">保存するとカレンダーに入り（iPhone のカレンダーにも出る）、すぐ計算し直して作業を組み直す。繰り返しの予定は、この回だけ直す</span></div></div>`;
-    foot = `${新 ? '' : `<button class="btn btn-danger" data-act="evDel">この予定を削除</button>`}<button class="btn btn-primary btn-wide" data-act="evSave">${新 ? 'カレンダーに入れる' : '保存'}</button>`;
+    foot = `${新 ? '' : (s.繰り返し ? '<button class="btn btn-danger" data-act="evDel">この回を削除</button><button class="btn btn-danger" data-act="evDelAll">これ以降をすべて削除</button>' : '<button class="btn btn-danger" data-act="evDel">この予定を削除</button>')}<button class="btn btn-primary btn-wide" data-act="evSave">${新 ? 'カレンダーに入れる' : '保存'}</button>`;
   }
   if (s.kind === 'waiting') {
     const u = 単位を探す(s.u);
@@ -1473,8 +1569,24 @@ function シートを描く() {
     body = `<div class="panel-card">
       <div class="form-row"><span class="form-label">作業</span><span class="t1">${esc(s.ラベル)}</span></div>
       <div class="form-row"><span class="form-label">日付</span>${欄('date', d.日付, 'id="wk-date"')}${欄('time', d.始, 'id="wk-s" style="width:90px"')}<span class="hint">〜</span>${欄('time', d.終, 'id="wk-e" style="width:90px"')}</div>
-      <div class="form-row"><span class="hint">終わりを始まりより前の時刻にすると、翌日にまたぐ深夜の作業になる。<br>「この時刻に変更」：この時間は必ずこの作業にする。同じ日のうちで縮めた分は空きにして、作業を入れない。残りの作業時間はほかの日に割り振り直す。<br>「この作業を消す」：この時間を空きにして、作業を入れない（作業時間はほかの日に回る）。どちらもすぐカレンダーに反映する</span></div></div>`;
-    foot = `<button class="btn btn-danger" data-act="wkFree">この作業を消す</button>${s.固定 ? '<button class="btn btn-secondary" data-act="wkUnpin">固定を解除（自動に戻す）</button>' : ''}<button class="btn btn-primary btn-wide" data-act="wkPin">この時刻に変更</button>`;
+      <div class="form-row"><span class="hint">終わりを始まりより前の時刻にすると、翌日にまたぐ深夜の作業になる。<br>「この時刻に変更」：この時間は必ずこの作業にする。同じ日のうちで縮めた分は空きにして、作業を入れない。残りの作業時間はほかの日に割り振り直す。<br>「この作業だけ消す」：この時間を空きにして、作業を入れない（作業時間はほかの日に回る）。どちらもすぐカレンダーに反映する</span></div></div>`;
+    foot = `<button class="btn btn-danger" data-act="wkProj">案件を削除…</button><button class="btn btn-secondary" data-act="wkFree">この作業だけ消す</button>${s.固定 ? '<button class="btn btn-secondary" data-act="wkUnpin">固定を解除（自動に戻す）</button>' : ''}<button class="btn btn-primary btn-wide" data-act="wkPin">この時刻に変更</button>`;
+  }
+  if (s.kind === 'delete') {
+    const u = 単位を探す(s.u);
+    if (!u) return シートを閉じる();
+    head = `<button class="sheet-back" data-act="closeSheet">キャンセル</button><div class="sheet-title">DELETE　削除</div><span style="width:50px"></span>`;
+    const 札 = (範, 題, us) => `<button class="del-choice" data-act="delDo" data-u="${esc(u.id)}" data-r="${範}"><b>${題}</b><span>${esc(消える物(us))}をカレンダーから外す</span></button>`;
+    const 月 = u.種 === '案件' ? [] : 先の月(u);
+    body = `<div class="del-name">${esc(u.名前)}</div>${u.種 === '案件' ? 札('', 'この案件を削除', [u])
+      : 札('この月', `${月の字(月[0] || u.元.月)}だけ削除`, [u]) + (月.length > 1 ? 札('以降', `${月の字(月[0])}以降をすべて削除（${月.map(月の字).join('・')}）`, 単位().filter(x => x.定例 && x.定例.名前 === u.定例.名前 && 月.includes(x.月 || x.元.月))) : '')}
+      <div class="hint" style="margin-top:10px">削除後も「設定」の「削除した項目」から戻せる</div>`;
+  }
+  if (s.kind === 'auto') {
+    head = `<button class="sheet-back" data-act="closeSheet">キャンセル</button><div class="sheet-title">自動の予定</div><span style="width:50px"></span>`;
+    body = `<div class="panel-card"><div class="form-row"><span class="form-label">予定</span><span class="t1">${esc(s.x.題)}</span></div>
+      <div class="form-row"><span class="form-label">日時</span><span class="t1">${mdw(s.日付)} ${hm(s.x.s)}〜${hm(s.x.e)}</span></div></div>`;
+    foot = `<button class="btn btn-danger btn-wide" data-act="autoDel">この日の予定から削除</button>`;
   }
   if (s.kind === 'free') {
     head = `<button class="sheet-back" data-act="closeSheet">キャンセル</button><div class="sheet-title">FREE　空き（作業を入れない時間）</div><span style="width:50px"></span>`;
@@ -1516,7 +1628,7 @@ function 段取りの札(d, 始, 題) { return 今日の段取り(d).find(x => x
 function 予定を開く(d, x) {
   if (x && x.予定表) {
     ui.下書き = { 題: x.元題, 予定表: x.予定表, 日付: d, 始: 時分(x.s), 終: 時分(x.e), 場所: x.場所 || '', 移動: x.移動 || 0 };
-    シートを開く({ kind: 'event', 元: { 予定表: x.予定表, 題: x.元題, 始: x.始, 終: x.終 }, 元の場所: x.場所 || '', 元の移動: x.移動 || 0 });
+    シートを開く({ kind: 'event', 繰り返し: !!x.繰り返し, 元: { 予定表: x.予定表, 題: x.元題, 始: x.始, 終: x.終 }, 元の場所: x.場所 || '', 元の移動: x.移動 || 0 });
   } else {
     ui.下書き = { 題: '', 予定表: 'プライベート', 日付: d, 始: '', 終: '', 場所: '', 移動: 0 };
     シートを開く({ kind: 'event' });
@@ -1526,23 +1638,34 @@ function 作業を開く(d, x) {
   ui.下書き = { 日付: d, 始: 時分(x.s), 終: 時分(x.e) };
   シートを開く({ kind: 'work', ラベル: x.ラベル, 固定: !!x.固定, 元: { 日付: d, 始: 時分(x.s), 終: 時分(x.e) } });
 }
-async function 予定を保存(消す) {
+/** カレンダーの予定（人が入れたもの）を消す。以降 なら繰り返しのこの回から先を全部 */
+async function 予定を消す(元, 以降) {
+  const r = await 頼む('予定', { 操作: '消す', 予定表: 元.予定表, 題: 元.題, 始: 元.始, 終: 元.終, 元, 以降: !!以降 });
+  if (!r || !r.ok) return 誤りを出す((r && r.エラー) || 'カレンダーから消せなかった');
+  const p = P();
+  for (const [d, v] of Object.entries((p && p.日) || {})) if (以降 ? d >= 元.始.slice(0, 10) : d === 元.始.slice(0, 10))
+    v.段取り = v.段取り.filter(y => !(y.予定表 === 元.予定表 && y.元題 === 元.題 && (以降 || y.始 === 元.始)));
+  if (p && p.撮影) p.撮影 = p.撮影.filter(y => !(y.題 === 元.題 && (以降 ? y.元の始 >= 元.始 : y.元の始 === 元.始)));
+  シートを閉じる(); 描く();
+  if (iPhone) { if (r.待ち) { S.待ち.push(r.待ち); 帯を描く(); } return 知らせを出す(`「${元.題}」を削除する。Mac が1分ほどでカレンダーから外す`); }
+  知らせを出す(`「${元.題}」を${以降 ? '、この回から先まで' : ''}削除した`);
+  計算(true);
+}
+async function 予定を保存() {
   const s = ui.sheet; const g = id => document.getElementById(id);
   const d = { 題: g('ev-title').value.trim(), 予定表: g('ev-cal').value, 日付: g('ev-date').value, 始: g('ev-s').value, 終: g('ev-e').value, 場所: g('ev-place').value.trim(), 移動: Math.max(0, Math.min(300, Math.round(Number(g('ev-move').value) || 0))) };
-  if (!消す) {
-    if (!d.題) return 知らせを出す('題を入れてください');
-    if (!d.日付 || !d.始 || !d.終) return 知らせを出す('日付と始まり・終わりの時刻を入れてください');
-    if (d.終 <= d.始) return 知らせを出す('終わりは始まりより後にしてください（日をまたぐ予定はカレンダーアプリで）');
-  }
+  if (!d.題) return 知らせを出す('題を入れてください');
+  if (!d.日付 || !d.始 || !d.終) return 知らせを出す('日付と始まり・終わりの時刻を入れてください');
+  if (d.終 <= d.始) return 知らせを出す('終わりは始まりより後にしてください（日をまたぐ予定はカレンダーアプリで）');
   const 移動を書く = !s.元 || d.移動 !== (s.元の移動 || 0);
-  const r = await 頼む('予定', Object.assign({ 操作: 消す ? '消す' : (s.元 ? '直す' : '作る'), 予定表: d.予定表, 題: d.題, 始: d.日付 + 'T' + d.始, 終: d.日付 + 'T' + d.終, 場所: d.場所, 元: s.元 || null },
+  const r = await 頼む('予定', Object.assign({ 操作: s.元 ? '直す' : '作る', 予定表: d.予定表, 題: d.題, 始: d.日付 + 'T' + d.始, 終: d.日付 + 'T' + d.終, 場所: d.場所, 元: s.元 || null },
     移動を書く ? { 移動: d.移動 } : {}));
   if (!r || !r.ok) return 誤りを出す((r && r.エラー) || 'カレンダーに書けなかった');
   if (s.元) 札を差し替える(s.元.始.slice(0, 10), y => y.予定表 && y.始 === s.元.始 && y.元題 === s.元.題);
-  if (!消す) 札を差し替える(d.日付, () => false, [{ 始: d.日付 + 'T' + d.始, 終: d.日付 + 'T' + d.終, 題: `${d.予定表}：${d.題}`, 種: '予定', 予定表: d.予定表, 元題: d.題, 場所: d.場所, 移動: d.移動 }]);
+  札を差し替える(d.日付, () => false, [{ 始: d.日付 + 'T' + d.始, 終: d.日付 + 'T' + d.終, 題: `${d.予定表}：${d.題}`, 種: '予定', 予定表: d.予定表, 元題: d.題, 場所: d.場所, 移動: d.移動 }]);
   シートを閉じる(); 描く();
-  if (iPhone) { if (r.待ち) { S.待ち.push(r.待ち); 帯を描く(); } 知らせを出す(`「${消す ? s.元.題 : d.題}」を${消す ? '消す' : '直す'}。Mac が取り込んでカレンダーに入れる（1分ほど）`); return; }
-  知らせを出す(消す ? `「${s.元.題}」を消した。組み直している` : `「${d.題}」を${s.元 ? '直した' : 'カレンダーに入れた'}。組み直している`);
+  if (iPhone) { if (r.待ち) { S.待ち.push(r.待ち); 帯を描く(); } 知らせを出す(`「${d.題}」を${s.元 ? '直す' : '入れる'}。Mac が取り込んでカレンダーに入れる（1分ほど）`); return; }
+  知らせを出す(`「${d.題}」を${s.元 ? '直した' : 'カレンダーに入れた'}。組み直している`);
   計算(true);
 }
 const 食事の予定 = () => S.f['食事の予定.json'] || {};
@@ -1598,7 +1721,7 @@ const 引き = { 札: null };
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest && e.target.closest('.tl-item.editable:not(.thin)');
   if (!el || e.button !== 0) return;
-  const x = 段取りの札(el.dataset.d, el.dataset.s, el.dataset.t); if (!x || x.空き != null) return;
+  const x = 段取りの札(el.dataset.d, el.dataset.s, el.dataset.t); if (!x || x.空き != null || x.入れない鍵) return;
   if (iPhone) return;   // iPhone では指で画面を送るので、つかんで動かすのは Mac だけ（iPhone は押して編集）
   const r = el.getBoundingClientRect();
   引き.札 = { el, x, d: el.dataset.d, y0: e.clientY, top0: el.offsetTop, h0: el.offsetHeight, 伸ばす: e.clientY > r.bottom - 8, 動いた: false,
@@ -1673,7 +1796,9 @@ function 作業を固定する(外す, 渡す新, 縮めた分を空ける = tru
   // 固定を動かすときは元の固定を外してから入れる
   const 前 = (u.元.固定 || []).filter(x => !(s.固定 && x.日付 === s.元.日付 && x.始 <= s.元.始 && s.元.始 < x.終));
   const 後 = 外す ? 前 : 前.concat([新]).sort((a, b) => (a.日付 + a.始 < b.日付 + b.始 ? -1 : 1));
-  直す('編集案件.json', [後.length ? { 道: u.道.concat(['固定']), 値: 後 } : { 道: u.道.concat(['固定']), 消す: true }],
+  // まだ 回 に書いてない定例の月は、回ごと足す（2026-12-28 それまでは「キー 固定 の先が辞書ではない」で書けなかった）
+  直す('編集案件.json', [u.種 === '回を作る' ? { 道: u.道, 足す: Object.assign({ 月: u.月, 状態: '撮影前' }, 後.length ? { 固定: 後 } : {}) }
+    : 後.length ? { 道: u.道.concat(['固定']), 値: 後 } : { 道: u.道.concat(['固定']), 消す: true }],
     外す ? `${s.ラベル}：${mdw(s.元.日付)} ${s.元.始} の固定を外した` : `${s.ラベル}：${mdw(新.日付)} ${新.始}〜${新.終} にした`, { 計算: false });
   // 同じ日のうちで縮めた分は空きにする（自動の作業で埋め直さない）
   const 空 = !外す && 縮めた分を空ける && 新.日付 === s.元.日付 && 新.始 < 終の時(新.終) && s.元.始 < 終の時(s.元.終)
@@ -1873,7 +1998,17 @@ document.addEventListener('click', e => {
     case 'verDel': 版を消す(u, Number(d.v)); break;
     case 'noteToggle': 指摘を切り替える(u, Number(d.v), Number(d.n)); break;
     case 'makeRound': 回を作る(u); break;
-    case 'deleteProject': if (confirm(`「${u.名前}」を一覧から消しますか？\n（EDITFLOW設定.json の 消した案件 に残ります。⌘Z で戻せます）`)) 案件を消す(u); break;
+    case 'delOpen': 削除を開く(u); break;
+    case 'delDo': if (u) 案件を消す(u, d.r); break;
+    case 'delBack': 削除を戻す(i); break;
+    case 'delRound': 直す('EDITFLOW設定.json', [{ 道: ['消した回', d.id], 値: { 名: d.n, 日: 今日() }, 作る: true }], `「${d.n}」を削除した`, { 計算: false });
+      P().しそチャンNET = P().しそチャンNET.filter(x => x.id !== d.id); 描く(); 計算(true); break;
+    case 'holdBack': 直す('EDITFLOW設定.json', [{ 道: ['カレンダーで消した', d.k], 消す: true }], 'カレンダーに戻す', { 計算: false }); P().保留 = P().保留.filter(x => x.鍵 !== d.k); 描く(); 計算(true); break;
+    case 'autoDel': その日は入れない(); break;
+    case 'wkProj': { const w = 作業の単位(ui.sheet.ラベル); if (w) 削除を開く(w); else 知らせを出す('この作業の案件が見つからない'); break; }
+    case 'shootDel': { const x = (P().撮影 || []).find(x => x.元の始 === d.s && x.題 === d.t); if (!x) break;
+      if (x['EDITFLOW が入れた']) { const w = 単位().find(w => w.種 === '案件' && x.題 === '撮影 ' + w.名前); if (w) { 削除を開く(w); break; } }
+      if (confirm(`「${x.題}」（${mdw(x.日付)}）をカレンダーから削除しますか？${x.繰り返し ? '\n繰り返しの予定は、この回だけ削除します。' : ''}`)) 予定を消す({ 予定表: x.予定表, 題: x.題, 始: x.元の始, 終: x.元の終 }); break; }
     case 'moveOpen': ui.動かす[d.id] = !ui.動かす[d.id]; 描く(); break;
     case 'moveDo': { const dd = document.getElementById('mv-d-' + d.id).value, tt = document.getElementById('mv-t-' + d.id).value; ui.動かす[d.id] = false; 締切を変更(u, d.k, dd, tt); break; }
     case 'moveDl': { const dd = document.getElementById('dl-d-' + d.id).value, tt = document.getElementById('dl-t-' + d.id).value; 締切を変更(u, d.k, dd, tt); break; }
@@ -1942,7 +2077,7 @@ document.addEventListener('click', e => {
     case 'shootDay': case 'gotoDay': ui.日ずらし = Math.max(0, Math.min(20, 日差(今日(), d.d))); 画面へ('today'); break;
     case 'tlItem': { const x = 段取りの札(d.d, d.s, d.t); if (!x) break;
       if (x.空き != null) { シートを開く({ kind: 'free', x: Object.assign({ i: x.空き }, (設定().作業しない時間 || [])[x.空き] || {}) }); break; }
-      if (x.予定表) 予定を開く(d.d, x); else if (x.食事) 食事を開く(d.d, x); else if (x.買い物) 買い物を開く(d.d, x); else 作業を開く(d.d, x); break; }
+      if (x.予定表) 予定を開く(d.d, x); else if (x.食事) 食事を開く(d.d, x); else if (x.買い物) 買い物を開く(d.d, x); else if (x.入れない鍵) シートを開く({ kind: 'auto', 日付: d.d, x }); else 作業を開く(d.d, x); break; }
     case 'mlSave': 食事を保存('保存'); break;
     case 'mlNone': 食事を保存('なし'); break;
     case 'mlReset': 食事を保存('戻す'); break;
@@ -1950,8 +2085,9 @@ document.addEventListener('click', e => {
     case 'shSave': 買い物を保存(false); break;
     case 'shDel': 買い物を保存(true); break;
     case 'tlNew': 予定を開く(d.d, null); break;
-    case 'evSave': 予定を保存(false); break;
-    case 'evDel': if (confirm(`「${ui.sheet.元.題}」をカレンダーから消す（繰り返しの予定はこの回だけ）`)) 予定を保存(true); break;
+    case 'evSave': 予定を保存(); break;
+    case 'evDel': if (confirm(`「${ui.sheet.元.題}」をカレンダーから削除しますか？${ui.sheet.繰り返し ? '\n（この回だけ）' : ''}`)) 予定を消す(ui.sheet.元); break;
+    case 'evDelAll': if (confirm(`「${ui.sheet.元.題}」を、${mdw(ui.sheet.元.始)} の回から先まですべてカレンダーから削除しますか？`)) 予定を消す(ui.sheet.元, true); break;
     case 'wkPin': 作業を固定する(false); break;
     case 'wkUnpin': 作業を固定する(true); break;
     case 'wkFree': 作業を消す(); break;
@@ -2049,7 +2185,7 @@ document.addEventListener('contextmenu', e => {
       { t: 'プリセットから工程を入れる…', f: () => シートを開く({ kind: 'preset', u: u.id }) },
       { t: '版を足す', f: () => 版を足す(u) },
       { t: '案件の設定…', k: '⌘E', f: () => 設定を開く(u) }, '-',
-      { t: 'この案件を削除', f: () => { if (confirm(`「${u.名前}」を一覧から消しますか？（⌘Z で戻せます）`)) 案件を消す(u); }, off: u.種 === '案件' ? '' : '定例の回はここでは消せない' }];
+      { t: 'この案件を削除…', f: () => 削除を開く(u) }];
   }
   描く(); 文脈を開く(e.clientX, e.clientY, 品);
 });
@@ -2136,6 +2272,7 @@ EF.書き出しの場面 = 名 => {
       if (x) { ui.日ずらし = i; 描く(); if (v === 'event') 予定を開く(d, x); else 作業を開く(d, x); return true; } }
     描く(); return true;
   }
+  if (v === 'delete') { ui.view = 'projects'; 描く(); const u = 単位().filter(u => u.定例 && !済か(u) && (u.月 || u.元.月)).sort((x, y) => (x.月 || x.元.月) < (y.月 || y.元.月) ? -1 : 1)[0] || 単位()[0]; 削除を開く(u); return true; }
   if (v === 'palette') { ui.view = 'today'; 描く(); 命令窓を開く(); ui.pal.q = ''; 命令窓を描く(); return true; }
   if (v === 'new') { ui.view = 'projects'; 描く(); 新しい案件を開く(); return true; }
   if (v === 'plan') ui.planTab = 添 === 'night' ? '夜' : '朝';
@@ -2406,6 +2543,42 @@ EF.ボタンで試す = async () => {
     報((設定().割り振り || {}).割り振り方 === 'ならす', `割り振り方をならすに → ${(設定().割り振り || {}).割り振り方}`);
     ui.日ずらし = 0; 開く('today'); await 押す('[data-act="dayShift"][data-n="1"]', '次の日'); 報(ui.日ずらし === 1, `今日の画面で次の日 → ${ui.日ずらし}`);
   });
+  await 試す('削除', async () => {
+    const 数 = () => 単位().filter(u => u.定例 && !済か(u) || u.種 === '回を作る').length;
+    // 定例：この月だけ → 戻す、以降すべて → 戻す
+    const 定 = 単位().filter(u => u.定例 && (u.種 === '回を作る' || (u.元.月 && !済か(u)))).sort((x, y) => (x.月 || x.元.月) < (y.月 || y.元.月) ? -1 : 1);
+    if (定.length > 1) {
+      const n = 数(), g = 定[1], h = 定[0];
+      開く('projects', g); await 押す(`#main [data-act="delOpen"][data-u="${g.id}"]`, '定例の先の月の「削除…」');
+      報(ui.sheet && ui.sheet.kind === 'delete' && document.querySelectorAll('.del-choice').length === (定.length > 2 ? 2 : 1), `削除の画面に選択肢が ${document.querySelectorAll('.del-choice').length}つ`);
+      await 押す('[data-act="delDo"][data-r="この月"]', 'この月だけ削除'); await 読む();
+      報(!単位を探す(g.id) && 単位を探す(h.id), `${g.名前} だけ削除 → ${単位を探す(g.id) ? '残った' : '消えた'}・ほかの月は残る`);
+      開く('today'); await 押す('[data-act="prefs"]', '⚙ 設定'); await 押す('[data-act="delBack"][data-i="0"]', '削除した項目の「戻す」'); await 読む();
+      報(!削除した項目().some(x => x.種 === '定例の月') && 数() === n, `設定から戻す → 定例 ${数()}件（もと ${n}件）`); シートを閉じる();
+      開く('projects', h); await 押す(`#detail [data-act="delOpen"][data-u="${h.id}"]`, '詳細の「この案件を削除…」'); await 押す('[data-act="delDo"][data-r="以降"]', '以降をすべて削除'); await 読む();
+      報(定.every(u => !単位を探す(u.id)) && !(P().締切 || []).some(k => 定.some(u => u.締切.some(x => x.id === k.id)) && 単位を探す(h.id)), `以降をすべて削除 → 定例の残り ${定.filter(u => 単位を探す(u.id)).length}件`);
+      取り消す(); await 待つ(); await 読む();
+      報(定.every(u => 単位を探す(u.id)), `⌘Z で戻す → ${定.filter(u => 単位を探す(u.id)).length}件`);
+    }
+    const u = 案().slice(-1)[0], 数案 = A().案件.length;
+    開く('deadlines'); const b = document.querySelector(`#main [data-act="delOpen"][data-u="${u.id}"]`); if (!b) 開く('projects', u);
+    await 押す(`#main [data-act="delOpen"][data-u="${u.id}"]`, '締切の一覧の「削除…」'); await 押す('[data-act="delDo"]', 'この案件を削除'); await 読む();
+    報(!単位を探す(u.id) && A().案件.length === 数案 - 1, `案件を削除 → ${数案}→${A().案件.length}`);
+    const i = 削除した項目().findIndex(x => x.名 === u.名前); 削除を戻す(i); await 待つ(); await 読む();
+    報(!!単位を探す(u.id) && !削除した項目().some(x => x.名 === u.名前), '削除した項目から案件を戻す');
+    // カレンダーの予定：本物のカレンダーは触らず、頼みの中身だけを見る
+    const 元の頼む = 頼む; const 頼み = []; 頼む = async (種, 中) => { if (種 === '予定') { 頼み.push(中); return { ok: true }; } return 元の頼む(種, 中); };
+    try {
+      const d = Object.keys(P().日).find(d => d > 今日() && 今日の段取り(d).some(x => x.予定表)), x = 今日の段取り(d).find(x => x.予定表);
+      日を開く(d); await 押す(`[data-act="tlItem"][data-d="${d}"][data-s="${x.始}"]`, '予定の札'); await 押す('[data-act="evDel"]', 'この予定を削除');
+      報(頼み.length === 1 && 頼み[0].操作 === '消す' && 頼み[0].元.題 === x.元題 && !頼み[0].以降 && !今日の段取り(d).some(y => y.始 === x.始 && y.元題 === x.元題), `予定を削除 → 頼み ${頼み[0] && 頼み[0].元.題}・画面から${今日の段取り(d).some(y => y.始 === x.始 && y.元題 === x.元題) ? '残った' : '消えた'}`);
+      const 撮 = (P().撮影 || []).length; if (撮) { 開く('shoot'); await 押す('[data-act="shootDel"]', '撮影の「削除…」'); 報(頼み.length === 2 && P().撮影.length === 撮 - 1, `撮影の一覧から削除 → ${撮}→${P().撮影.length}`); }
+    } finally { 頼む = 元の頼む; }
+    const d2 = Object.keys(P().日).find(d => d > 今日() && 今日の段取り(d).some(x => x.入れない鍵 && x.予定の種 === '運動'));
+    if (d2) { const x = 今日の段取り(d2).find(x => x.入れない鍵 && x.予定の種 === '運動'); 日を開く(d2); await 押す(`[data-act="tlItem"][data-d="${d2}"][data-s="${x.始}"]`, '運動の札'); await 押す('[data-act="autoDel"]', 'この日の予定から削除'); await 読む();
+      報(!!(設定().カレンダーで消した || {})[x.入れない鍵], `運動を削除 → ${x.入れない鍵}`); }
+    else 報(false, '運動の札が3週間に無い');
+  });
   await 試す('撮影完了', async () => {
     const u = 案().find(u => u.元.状態 === '撮影前' && 工程(u).some(x => 記号(x) === 'SH'));
     if (!u) return 報(true, '撮影完了：撮影前で撮影の工程がある案件が無い');
@@ -2445,7 +2618,7 @@ EF.通しで試す = async () => {
       await 待つ(); 報((進行の締切(r.締切[0].id) || {}).残り === 3 && r.元.残り編集時間 !== 3 || (進行の締切(r.締切[0].id) || {}).残り === 3, `定例の回に工程3h → 残り ${(進行の締切(r.締切[0].id) || {}).残り}（3 のはず。残り編集時間には書き写さない）`);
     }
     const 在名 = Object.keys(S.f['食事の予定.json'].在庫 || {})[0];
-    在庫を直す(在名, 2);
+    直す('食事の予定.json', [{ 道: ['在庫', 在名], 値: 2 }], '', { undo: false });   // 在庫の画面は FIT&EAT へ移ったので、書き戻しだけを見る
     await 待つ();
     報(S.f['食事の予定.json'].在庫[在名] === 2, `在庫「${在名}」を2回分に → 食事の予定.json に ${S.f['食事の予定.json'].在庫[在名]}`);
     const a = A(); 報(Object.keys(a)[0] === '_説明' && 'フォルダ' in a.案件[0], `編集案件.json のキーの並び・説明が残る（${Object.keys(a).join(',')}）`);

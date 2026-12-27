@@ -765,3 +765,10 @@ html[data-theme="light"] .ag-day{background:#fff}
   .sheet{padding-bottom:0}
 }
 @media (max-width: 760px) { .form-row input[type=date],.form-row input.in[onfocus*="date"]{min-width:136px} .form-row{flex-wrap:wrap} }
+
+/* ── 削除（2026-12-28） ── */
+.del-name { font-size: 17px; font-weight: 700; line-height: 1.5; margin: 2px 0 14px; }
+.del-choice { display: block; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; font: inherit; color: inherit; background: rgba(220, 60, 60, .10); border: 1px solid rgba(220, 60, 60, .45); }
+.del-choice b { display: block; font-size: 15px; } .del-choice span { display: block; margin-top: 3px; font-size: 12px; opacity: .75; }
+.del-choice:hover { background: rgba(220, 60, 60, .2); }
+.cal-ev[data-act], .cal-dl[data-act] { cursor: pointer; }
