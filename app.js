@@ -351,6 +351,7 @@ async function 読み直す(撮影も) {
   }
   // 返事の来ていない直しを上に重ねる（書き戻しの前に読んだときに消えないように）
   for (const p of 未確認) { try { for (const op of p.ops) 当てる(S.f[p.file], op); } catch (e) { } }
+  消した物を隠す(r.変更 || []);
   if (撮影も !== false) S.撮影 = (r.撮影 || []).map(x => { try { return Object.assign({ 計画: JSON.parse(x.中身) }, x); } catch (e) { return null; } }).filter(Boolean);
   S.python = r.python; S.写し = r.写し; S.画面外 = r.画面外; S.置き場 = r.置き場;
   S.読めた = true;
@@ -762,6 +763,51 @@ function 画面から外す(us) {
     if (v.割当) v.割当 = v.割当.filter(x => !ラ.has(x.名前));
   }
 }
+/** 読み直すたびに、いまの案件と設定から「もう消した物」を割り出して、進行.json の表示から外す。
+    Mac が計算し直すまで 進行.json は前のままなので、これが無いと iPhone では1分後の読み直しで消した物が戻る（2026-12-28） */
+function 消した物を隠す(変更) {
+  const p = P(), a = A(), s = 設定(); if (!p) return;
+  if (a) {
+    const 残る = new Set((a.案件 || []).map(x => x.名前));
+    const 消えた名 = new Set((s.消した案件 || []).map(x => x.名前).filter(n => !残る.has(n)));
+    const 月 = {}; (a.定例 || []).forEach(t => { 月[t.名前] = t; });
+    const 済 = new Set(単位().flatMap(u => u.締切.filter(k => k.済 || 状態(u) === '納品済').map(k => k.id)));
+    const 無い = x => {
+      const i = x.id.lastIndexOf(':'), 名 = x.id.slice(0, i), 後 = x.id.slice(i + 1);
+      if (消えた名.has(名) || 済.has(x.id)) return true;
+      const t = 月[名]; if (!t) return false;
+      return !!((t.回 || []).find(r => r.月 === 後) || {}).中止 || !!(t.終わる月 && 後 > t.終わる月);
+    };
+    const ラ = new Set((p.締切 || []).filter(無い).map(k => k.ラベル));
+    for (const k of ['締切', '過ぎた', '問題']) if (p[k]) p[k] = p[k].filter(x => !無い(x));
+    if (p.保留) p.保留 = p.保留.filter(x => !消えた名.has(x.名前) && !(x.種 === '締切' && 無い(x)) && (s.カレンダーで消した || {})[x.鍵]);
+    if (p.撮影の確認) p.撮影の確認 = p.撮影の確認.filter(x => !消えた名.has(x.名前));
+    for (const v of Object.values(p.日 || {})) {
+      if (v.段取り) v.段取り = v.段取り.filter(x => !(x.種 === '作業' && ラ.has(x.ラベル)));
+      if (v.割当) v.割当 = v.割当.filter(x => !ラ.has(x.名前));
+    }
+  }
+  if (p.しそチャンNET) p.しそチャンNET = p.しそチャンNET.filter(k => !(s.消した回 || {})[k.id]);
+  for (const v of Object.values(p.日 || {})) if (v.段取り) v.段取り = v.段取り.filter(x => !(x.入れない鍵 && (s.カレンダーで消した || {})[x.入れない鍵]));
+  // iPhone で消した・動かしたカレンダーの予定と、空きにした作業（Mac が取り込むまで）
+  for (const c of 変更) {
+    if (c.予定) 待ちの予定を当てる(c.予定);
+    else if (c.ファイル === 'EDITFLOW設定.json' && (c.操作 || []).some(op => op.道 && op.道[0] === '作業しない時間'))
+      (s.作業しない時間 || []).forEach((k, i) => 札を差し替える(k.日付, y => y.種 === '作業' && !y.固定 && y.始.slice(11, 16) >= k.始 && y.終.slice(11, 16) <= k.終,
+        ((p.日[k.日付] || {}).段取り || []).some(y => y.空き === i) ? [] : [{ 始: k.日付 + 'T' + k.始, 終: k.日付 + 'T' + k.終, 題: '空き（作業を入れない）', 種: '予定', 空き: i }]));
+  }
+}
+/** iPhone から頼んだ予定の「消す・直す・作る」を、画面の段取りに当てる */
+function 待ちの予定を当てる(予) {
+  const p = P(), 元 = 予.元, 日 = t => (t || '').slice(0, 10);
+  if (元) {
+    for (const [d, v] of Object.entries((p && p.日) || {})) if (v.段取り && (予.以降 ? d >= 日(元.始) : d === 日(元.始)))
+      v.段取り = v.段取り.filter(y => !(y.予定表 === 元.予定表 && y.元題 === 元.題 && (予.以降 || y.始 === 元.始)));
+    if (p && p.撮影) p.撮影 = p.撮影.filter(y => !(y.題 === 元.題 && (予.以降 ? y.元の始 >= 元.始 : y.元の始 === 元.始)));
+  }
+  if (予.操作 !== '消す' && 予.始 && 予.終) 札を差し替える(日(予.始), y => y.予定表 === 予.予定表 && y.元題 === 予.題 && y.始 === 予.始,
+    [{ 始: 予.始, 終: 予.終, 題: `${予.予定表}：${予.題}`, 種: '予定', 予定表: 予.予定表, 元題: 予.題, 場所: 予.場所 || '', 移動: 予.移動 || 0 }]);
+}
 function 削除を開く(u) { if (u) シートを開く({ kind: 'delete', u: u.id, 戻り先: null }); }
 function 案件を消す(u, 範囲) {
   if (u.種 === '案件') {
@@ -824,7 +870,7 @@ function 保留の札(q) {
   const u = q.種 === '締切' ? 単位().find(u => u.締切.some(k => k.id === q.id)) : 単位を探す('案件:' + q.名前);
   return `<div class="issue orange"><div class="issue-head"><span class="lamp orange"></span><span class="issue-title">${esc(q.ラベル)}</span>
       <span class="tag">${q.種 === '撮影' ? '撮影' : '締切'} ${mdw(q.日付)}</span><span class="tag dim">カレンダーで削除済み</span></div>
-    <div class="issue-acts"><div class="act"><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u ? u.id : '')}" ${u ? '' : 'disabled'} title="締切・作業・撮影をまとめて外す">案件を削除…</button></div>
+    <div class="issue-acts">${q.種 === '締切' && u && q.日付 < 今日() ? `<div class="act"><button class="btn btn-primary btn-small" data-act="delivered" data-u="${esc(u.id)}" data-k="${esc(q.種類)}">提出済みにする</button></div>` : ''}<div class="act"><button class="btn btn-danger btn-small" data-act="delOpen" data-u="${esc(u ? u.id : '')}" ${u ? '' : 'disabled'} title="締切・作業・撮影をまとめて外す">案件を削除…</button></div>
       <div class="act"><button class="btn btn-secondary btn-small" data-act="holdBack" data-k="${esc(q.鍵)}" title="カレンダーに入れ直し、作業の割り振りも戻す">カレンダーに戻す</button></div></div></div>`;
 }
 
