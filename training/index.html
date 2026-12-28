@@ -1619,7 +1619,7 @@ function ヒーロー(){
   else if (x && x['記号'] === 記) いつ = `今日 <b>${x['始']}</b>`;
   else if (x) いつ = `今日の予定は ${x['記号']} <b>${x['始']}</b>`;
   else if (y && y['記号'] === 記) いつ = `次は ${日の名(次)} <b>${y['始']}</b>`;
-  else いつ = '今日は休む日';
+  else いつ = 予定が無い() ? '予定を読めていない' : '今日は休む日';
   // 名前は「全身B（引く・肩・脚）」を、記号・名前・鍛える所の3つに分けて見せる
   const 分け = m['名前'].match(/^(.+?)（(.+)）$/) || [null, m['名前'], m['ひとこと'] || ''], 主名 = 分け[1].endsWith(記) && 分け[1].length > 1 ? 分け[1].slice(0, -1) : 分け[1];
   const h = $('hero');
@@ -1636,7 +1636,7 @@ function ヒーロー(){
       <label class="switch" for="o-short"><input type="checkbox" id="o-short">1周減らす</label>
       ${済 ? '' : '<button type="button" class="linkbtn shuffle" id="b-shuffle">' + 入替印 + '別の種目にする</button>'}
       ${燃.分 && (済 || !x) ? '<button type="button" class="linkbtn" id="b-burn">追加の有酸素だけ始める</button>' : ''}
-    </div>${!x && !済 ? '<p class="walk">今日は運動の無い日。30〜60分歩く（1日約8,000歩）と、休みながら脂肪が燃える。筋肉は休んでいる間に育つ</p>' : ''}`;
+    </div>${予定が無い() && !済 ? `<p class="walk">${予定の誤り === 'オフライン' ? '電波のある所で開き直すと、今日の予定が出る' : '買い物タブの下の方「EDIT FLOW 連携」で接続すると、今日の予定と献立が出る'}</p>` : !x && !済 ? '<p class="walk">今日は運動の無い日。30〜60分歩く（1日約8,000歩）と、休みながら脂肪が燃える。筋肉は休んでいる間に育つ</p>' : ''}`;
   const sh = h.querySelector('#o-short'); sh.checked = 設定.短く;
   sh.addEventListener('change', () => { 設定.短く = sh.checked; 描き直す() });
   h.querySelector('#b-start').addEventListener('click', () => 始める());
@@ -1857,11 +1857,12 @@ async function 送る(){
 function 連携の表示(){
   const el = $('link'); if (!el) return;
   const q = 保存.get('送る', []).length, t = 連携.鍵(), 送った = 保存.get('送った', 0);
-  const 状 = !t ? ['未接続', ''] : 送り状態 ? [送り状態, 't-food'] : q ? [`送信待ち ${q}件`, 't-food'] : ['接続済み', 't-go'];
+  const 誤 = 送り状態 || (['未接続', 'オフライン'].includes(予定の誤り) ? '' : 予定の誤り);
+  const 状 = !t ? ['未接続', ''] : 誤 ? [誤, 't-food'] : q ? [`送信待ち ${q}件`, 't-food'] : ['接続済み', 't-go'];
   el.innerHTML = `
     <div class="toolbar"><p class="label"><abbr title="献立と好みを Mac の EDITFLOW に送り、リマインダーの食事と買い物リストに反映">EDIT FLOW 連携</abbr></p><span class="pill ${状[1]}">${状[0]}</span></div>
     <p class="muted" style="font-size:13px">${送った ? '最終送信 ' + new Date(送った).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) + '・Mac で1〜2分後に反映' : 'iPhone 版 EDITFLOW と同じトークン（github_pat_…）で接続'}</p>
-    ${t && !送り状態 ? '' : `<div class="addrow" style="margin-top:4px"><input class="text" id="o-token" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1 1 200px"><button type="button" class="go ghost" id="b-token" style="flex:0 0 auto;padding:12px 18px;font-size:15px">接続</button></div>`}`;
+    ${t && !誤 ? '' : `<div class="addrow" style="margin-top:4px"><input class="text" id="o-token" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1 1 200px"><button type="button" class="go ghost" id="b-token" style="flex:0 0 auto;padding:12px 18px;font-size:15px">接続</button></div>`}`;
   const b = $('b-token');
   if (b) b.addEventListener('click', async () => {
     const v = ($('o-token').value || '').replace(/\s+/g, '');
@@ -1871,7 +1872,7 @@ function 連携の表示(){
       if (!r.ok){ 知らせ(r.status === 404 ? 'EDITFLOW-data にアクセスできない' : `認証エラー（${r.status}）`); return }
     }catch(e){ 知らせ('オフライン'); return }
     try{ localStorage.setItem('nagara:トークン', v) }catch(e){}
-    送り状態 = ''; 知らせ('EDIT FLOW に接続'); 初回の送り(); 送る();
+    送り状態 = ''; 知らせ('EDIT FLOW に接続'); 初回の送り(); 送る(); 予定を読む({});
   });
 }
 function 初回の送り(){
@@ -4146,7 +4147,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '41（12/28 10:37）', 版の記号 = 'cc31e579';
+const 版の名 = '42（12/28 10:48）', 版の記号 = '8eccfb4f';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -4450,10 +4451,29 @@ function ハッシュから(){
   if (順.includes(k)){ 選 = k; return {k} }
   return {};
 }
+/* 予定は、非公開の EDITFLOW-data の 宅トレ/予定.json から、連携の鍵で読む（2026-12-28。前は公開の場所に置いていて、家を空ける日時が誰にでも読めた）。
+   読めたら端末に控え、電波が無いとき・鍵が切れたときは控えで動く */
+let 予定の誤り = '', 予定の誤りを知らせた = '';
+async function 予定を取る(){
+  const t = 連携.鍵(), 控え = 保存.get('予定の控え', null);
+  if (!t){ 予定の誤り = '未接続'; return 控え }
+  try{
+    const r = await fetch(置き場('宅トレ', '予定.json') + '?t=' + Date.now(), {headers: {Authorization: 'Bearer ' + t, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28'}, cache: 'no-store'});
+    if (r.ok){ const j = await r.json(); 保存.set('予定の控え', j); 予定の誤り = ''; return j }
+    予定の誤り = r.status === 401 || r.status === 403 ? '鍵が無効' : r.status === 404 ? '置き場が見えない' : `読めない（${r.status}）`;
+  }catch(e){ 予定の誤り = 'オフライン' }
+  return 控え;
+}
+function 予定が無い(){ return !!予定の誤り && !Object.keys(予定).length }
+function 予定の誤りを知らせる(){
+  if (!予定の誤り || 予定の誤り === 'オフライン' || 予定の誤り === 予定の誤りを知らせた) return;
+  予定の誤りを知らせた = 予定の誤り;
+  知らせ(`予定を読めない（${予定の誤り}）。買い物タブの下の方「EDIT FLOW 連携」で接続`);
+}
 async function 予定を読む(ハッシュ){
   try{
-    const r = await fetch('予定.json?t=' + Date.now(), {cache:'no-store'});
-    if (r.ok){ const j = await r.json(); 予定 = j['日'] || {}; 外食の日 = j['外食'] || {}; 食予E = j['食の予定'] || {}; 食の文字E = j['食の文字'] || {}; 献立E = j['献立'] || {}; 買い物E = j['買い物'] && j['買い物']['日'] ? j['買い物'] : null; 栄養E = j['栄養'] || {}; 在庫E = j['在庫'] || {}; 使い切れないE = j['使い切れない'] || []; 期限切れE = j['期限切れ'] || []; 食材E = j['食材'] || {}; 組み直しE = Array.isArray(j['組み直し']) ? j['組み直し'] : []; 上書きを片付ける(); 食予を片付ける(); 直しを片付ける();
+    const j = await 予定を取る();
+    if (j){ 予定 = j['日'] || {}; 外食の日 = j['外食'] || {}; 食予E = j['食の予定'] || {}; 食の文字E = j['食の文字'] || {}; 献立E = j['献立'] || {}; 買い物E = j['買い物'] && j['買い物']['日'] ? j['買い物'] : null; 栄養E = j['栄養'] || {}; 在庫E = j['在庫'] || {}; 使い切れないE = j['使い切れない'] || []; 期限切れE = j['期限切れ'] || []; 食材E = j['食材'] || {}; 組み直しE = Array.isArray(j['組み直し']) ? j['組み直し'] : []; 上書きを片付ける(); 食予を片付ける(); 直しを片付ける();
       if (買い物E){ const 前 = 保存.get('買い物の日', null); if (前 && 前 !== 買い物E['日']) 保存.set('買い物済', {}); 保存.set('買い物の日', 買い物E['日']) } }
   }catch(e){}
   const {x, y} = 今日の予定();
@@ -4461,6 +4481,7 @@ async function 予定を読む(ハッシュ){
   設定.短く = !!(x && x['軽い']);
   if (連携.鍵()) 初回の送り();
   if (連携.鍵() && !保存.get('運動の記録を送った', false)){ 運動の記録を送る(記録().map(e => e['日'])); 保存.set('運動の記録を送った', true) }
+  予定の誤りを知らせる();
   送る(); 判定を待つ();
   全体();
 }
@@ -4481,7 +4502,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=cc31e579', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8eccfb4f', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
