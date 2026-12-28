@@ -918,6 +918,10 @@ button.mini{width:44px;height:44px;border:0;font-size:20px;border-radius:14px}
 .cook{border:0;border-radius:0;box-shadow:0 -1px 0 var(--hair);padding:12px 0 4px;font-size:14px;display:block}
 .cookb{font-size:16px;min-height:44px;width:100%;justify-content:space-between;padding:0}
 .cookb.done{color:var(--go-t)}
+.cookb .ct{word-break:keep-all;overflow-wrap:anywhere;min-width:0}
+.cookb .chev{flex:none}
+#b-log,.lg-row.miss .sub{white-space:nowrap}
+@media (max-width:340px){#b-log{font-size:17px;letter-spacing:0;padding-inline:12px}.lg-row.miss{gap:8px}.lg-row.miss .sub{letter-spacing:-.03em}}
 .ctx .hint{box-shadow:0 -1px 0 var(--hair);padding:12px 0}
 .ctx .hint b{font-size:18px}
 .ctx > .go{margin-top:6px}
@@ -2271,7 +2275,7 @@ function 作り置きの行(d){
   const 明日分 = ((献立E[日付(足す日(new Date(d + 'T00:00'), 1))] || {})['作り置き'] || []).map(z => ({r: R食(z.id), n: z.人数})).filter(z => z.r);
   // 品ごとに押せるようにし、押すと作り方のシートを出す（2026-11-13 依頼者「タップしても何も表示されない」）
   const 作った = 保存.get('作った', {});
-  const 書く = (a, 日) => a.map(z => { const 済 = (作った[日] || {})[z.r.id]; return `<button type="button" class="cookb${済 ? ' done' : ''}" data-cook="${esc(z.r.id)}" data-n="${済 || z.n}" data-d="${日}">${済 ? '✓ ' : ''}${名(z.r['名前'].split('（')[0])} ${済 || z.n}食分${済 ? '（作った）' : '・作ったら押す'}<span class="chev" aria-hidden="true"></span></button>` }).join('');
+  const 書く = (a, 日) => a.map(z => { const 済 = (作った[日] || {})[z.r.id]; return `<button type="button" class="cookb${済 ? ' done' : ''}" data-cook="${esc(z.r.id)}" data-n="${済 || z.n}" data-d="${日}"><span class="ct">${済 ? '✓ ' : ''}${名(z.r['名前'].split('（')[0])} ${済 ? `<span class="nb">${済}食分（作った）</span>` : `<span class="nb">${z.n}食分・</span><wbr><span class="nb">作ったら押す</span>`}</span><span class="chev" aria-hidden="true"></span></button>` }).join('');
   if (今日分.length) return `<div class="cook"><span>今日の作り置き</span>${書く(今日分, d)}</div>`;
   if (明日分.length) return `<div class="cook"><span>明日の作り置き</span>${書く(明日分, 日付(足す日(new Date(d + 'T00:00'), 1)))}</div>`;
   return '';
@@ -2704,7 +2708,7 @@ function 提案(){
     const 値 = r['価格'] ? `<span>約<b>${r['価格']}</b>円</span>` : '';
     b.innerHTML = `<span class="n">${名(r['名前'])}</span><span class="chev" aria-hidden="true"></span>
       <span class="m"><span><b>${kc}</b> kcal</span><span>たんぱく質 <b class="p">${r['たんぱく質'] + 主食の値(r, g).P}</b> g</span>${セブンか(r) ? 値 : `<span><b>${r['分']}</b>分</span>`}${主食}</span>
-      <span class="tags">${i === 0 ? '<span class="pill t-go">おすすめ</span>' : ''}${今の === r.id ? '<span class="pill t-go">献立に入っている</span>' : ''}<span>${[家 ? '家の材料で作れる' : '', 定 ? 'スムージー' : r['分類'], セブンか(r) ? 'セブン‐イレブン' : '', r['味'], r['傾向'], r['作り置き'] && r['分類'] !== '作り置き' ? '作り置き' : '', r['主食込み'] ? 'ご飯・麺込み' : ''].filter(Boolean).map(esc).join('・')}</span></span>`;
+      <span class="tags">${i === 0 ? '<span class="pill t-go">おすすめ</span>' : ''}${今の === r.id ? '<span class="pill t-go">献立に入っている</span>' : ''}<span>${[家 ? '家の材料で作れる' : '', 定 ? 'スムージー' : r['分類'], セブンか(r) ? 'セブン‐イレブン' : '', r['味'], r['傾向'], r['作り置き'] && r['分類'] !== '作り置き' ? '作り置き' : '', r['主食込み'] ? 'ご飯・麺込み' : ''].filter(Boolean).map(x => `<span class="nb">${esc(x)}</span>`).join('・<wbr>')}</span></span>`;
     b.addEventListener('click', () => シート(r, 区分, d));
     box.appendChild(b);
   });
@@ -4147,7 +4151,7 @@ document.addEventListener('keydown', e => {
 
 
 /* ── 設定（右上の歯車。2026-11-11 依頼者「右上に設定ボタンをつけて色々設定できるようにしろ」）── */
-const 版の名 = '42（12/28 10:48）', 版の記号 = '8eccfb4f';
+const 版の名 = '43（12/28 11:02）', 版の記号 = '89e97c7c';
 function 画面の色の欄(){
   const t = 保存.get('画面の色', 'auto');
   document.querySelectorAll('#o-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
@@ -4502,7 +4506,7 @@ requestAnimationFrame(回る);
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js?v=8eccfb4f', {scope: './'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=89e97c7c', {scope: './'}).catch(() => {});
 }
 </script>
 </body>
